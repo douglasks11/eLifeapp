@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhamento MVP elifee</title>
+<meta name="claude:search" content="Painel de acompanhamento do MVP do elifee, uma agenda online para salões de beleza e barbearias. Mostra o progresso geral, as fases de entrega (da conta demo ao login real) e cada tarefa com status e área (infra, API, web, autenticação), com filtros. Lembra um quadro kanban ou checklist de projeto em tons de vinho e rosa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#160a0f);--ink:light-dark(#1d1216,#f6e9ec);--mut:light-dark(#6d5a60,#bfa8ae);
+--wine:#5b1a2e;--blush:light-dark(#f8dcd7,#3a1822);--coral:#ff5a4e;--line:light-dark(#ecdfe1,#33212a);--card:light-dark(#fff,#1f1016);--ok:#1f8a5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.2vw,36px)}
+header{background:var(--wine);color:#fff}
+header p{color:#f3cfd4;max-width:62ch;margin:10px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.big{font-family:"DM Serif Display",Georgia,serif;font-size:clamp(56px,9vw,96px);line-height:1}
+.bar{height:14px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--coral)}
+.meta{font-size:14px;color:#f3cfd4;margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:28px}
+.step{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+.step b{display:block;font-size:15px}.step span{font-size:13px;color:#f3cfd4}
+.step .bar{height:6px;margin-top:8px}
+.filters{position:sticky;top:0;z-index:2;background:var(--blush);padding-block:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:600 15px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--wine);background:transparent;color:var(--ink);cursor:pointer}
+:root:not([data-theme=light]) .chips button{border-color:light-dark(var(--wine),#a7566c)}
+.chips button[aria-pressed=true]{background:var(--wine);color:#fff}
+.chips button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.sep{width:1px;background:var(--wine);opacity:.3;margin:4px 6px}
+.phase{margin-top:40px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:2px solid var(--wine);padding-bottom:8px}
+:root:not([data-theme=light]) .ph{border-color:light-dark(var(--wine),#a7566c)}
+.ph small{color:var(--mut);font-size:14px}
+ul{list-style:none;margin:0;padding:0}
+li.t{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+li.t[hidden]{display:none}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);margin-top:2px;display:grid;place-items:center}
+.feito .dot{background:var(--ok);border-color:var(--ok)}
+.feito .dot::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.andamento .dot{border-color:var(--coral);background:conic-gradient(var(--coral) 50%,transparent 0)}
+.bloqueado .dot{border-color:#b3261e;background:#b3261e}
+.feito .tt{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--line)}
+.tt{font-weight:700}.ds{color:var(--mut);font-size:15px;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--blush);white-space:nowrap}
+.st{background:transparent;border:1px solid var(--line)}
+.andamento .st{border-color:var(--coral);color:var(--coral)}
+.feito .st{border-color:var(--ok);color:var(--ok)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px}
+.box{background:var(--blush);border-radius:16px;padding:22px}
+.box h3{margin:0 0 10px;font-size:18px}
+.box li{padding:8px 0;border-bottom:1px solid light-dark(#efc4bd,#4a2430)}
+.box li:last-child{border:0}
+.later{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:18px}
+.later div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.later b{display:block}.later span{color:var(--mut);font-size:14px}
+footer{background:var(--wine);color:#f3cfd4;font-size:14px}
+@media(max-width:700px){.top{grid-template-columns:1fr}li.t{grid-template-columns:28px minmax(0,1fr)}.tags{grid-column:2;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <div class="top">
+   <div>
+    <h1>elifee: MVP web da agenda para salões</h1>
+    <p>Agenda online para salões femininos, masculinos e unissex: 1 master, até 2 profissionais, serviços com duração, agenda configurável e link público de agendamento. Contas e login pelo Casdoor; contas demo só no desenvolvimento.</p>
+   </div>
+   <div>
+    <div class="big" id="pct">0%</div>
+    <div class="bar"><i id="pbar" style="width:0"></i></div>
+    <div class="meta" id="pmeta"></div>
+   </div>
+  </div>
+  <div class="steps" id="steps"></div>
+ </div>
+</header>
+
+<div class="filters band" style="padding-block:12px">
+ <div class="in chips" id="chips"></div>
+</div>
+
+<main class="band" style="padding-top:8px">
+ <div class="in" id="phases"></div>
+</main>
+
+<section class="band" style="padding-top:0">
+ <div class="in cols">
+  <div class="box">
+   <h3>Stack definida</h3>
+   <ul>
+    <li>API: Quarkus, Postgres e Flyway</li>
+    <li>Web: React, Vite e TypeScript</li>
+    <li>Conta demo: JWT local nas mesmas claims do Casdoor, só nos perfis dev e test</li>
+    <li>Identidade: Casdoor em login.doliveira.site, com quarkus-oidc e PKCE. Salão e papéis ficam no banco do app, ligados ao <code>sub</code></li>
+    <li>Infra local: docker-compose com Postgres e S3 local; o Casdoor é o compartilhado</li>
+   </ul>
+  </div>
+  <div class="box">
+   <h3>Decisões em aberto</h3>
+   <ul id="dec"></ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="in">
+  <h2>Depois do MVP</h2>
+  <div class="later" id="later"></div>
+ </div>
+</section>
+
+<footer class="band" style="padding-block:20px">
+ <div class="in" id="upd"></div>
+</footer>
+
+<script>
+{
+const ATUALIZADO = "23/12/2026 (criar conta e login com Casdoor, nome elifee, Fases 0 a 4, landing, CRM, fotos, usabilidade, cupons e fidelidade)";
+// status: feito | andamento | a fazer | bloqueado     area: plano | infra | auth | api | web
+const FASES = [
+ {n:"Planejamento", d:"Benchmark e escopo", t:[
+  ["Benchmark de mercado","Trinks, Avec, Salão99, Booksy e Fresha","plano","feito"],
+  ["Nome e domínio definidos","O app se chama elifee e vai ficar em elifee.app","plano","feito"],
+  ["Escopo do MVP e roadmap em fases","Núcleo de agenda primeiro, financeiro e marketing depois","plano","feito"],
+  ["Decisão: só web, sem Flutter","React no lugar de Flutter Web pelo carregamento no celular e pelo SEO do link público","plano","feito"],
+  ["Decisão: conta demo primeiro","Casdoor fica para o final; até lá o login é simulado","plano","feito"],
+ ]},
+ {n:"Fase 0: Fundação", d:"Repositório e ambiente", t:[
+  ["Apagar o legado Cordova","Remover com.elifeapp.app (app de 2017)","infra","feito"],
+  ["Monorepo api/, web/ e infra/","README, .gitignore e .editorconfig","infra","feito"],
+  ["docker-compose","Postgres do app, API e web (o Casdoor entra só na fase de login real)","infra","feito"],
+ ]},
+ {n:"Fase 1: Conta demo e salão", d:"Simular usuários sem o Casdoor", t:[
+  ["Projeto Quarkus base","Flyway, health check, OpenAPI e tratamento de erros","api","feito"],
+  ["Login demo na API","POST /demo/login, ativo só nos perfis dev e demo, emite um JWT local com as mesmas claims do Casdoor (sub, email, name)","auth","feito"],
+  ["Validação de token plugável","smallrye-jwt com chave local no demo, quarkus-oidc no Casdoor depois. O resto do código só lê o sub","auth","feito"],
+  ["Modelo multi-salão","Tabelas salao, membro (sub, papel) e convite, com filtro por salão em toda query","api","feito"],
+  ["Seed do salão demo","1 master, 2 profissionais, 8 clientes, 12 serviços, jornadas, um curso bloqueado e uma semana de agendamentos","api","feito"],
+  ["Onboarding /me","Usuário sem salão cria o salão e vira MASTER","api","feito"],
+  ["Regra de até 2 profissionais","Validada na API, com mensagem clara no front","api","feito"],
+  ["Convite de profissional","No demo o link de aceite aparece na tela; e-mail de verdade só depois","api","feito"],
+  ["Web base com auth plugável","Vite, React e TS, AuthProvider com DemoAuth agora e OIDC depois, rotas protegidas por papel","web","feito"],
+  ["Tela Entrar como","Escolher Master, Profissional 1, Profissional 2, Cliente ou Nova conta, sem senha","web","feito"],
+  ["Faixa Modo demonstração","Aviso fixo, troca rápida de usuário e botão para resetar os dados demo","web","feito"],
+ ]},
+ {n:"Fase 2: Cadastros", d:"Salão, serviços e jornada", t:[
+  ["Dados do salão","Nome, público (feminino, masculino ou unissex), endereço e telefone. O horário de funcionamento sai da jornada de cada profissional","web","feito"],
+  ["Serviços por profissional","Duração, preço, intervalo de limpeza e categoria","api","feito"],
+  ["Jornada do profissional","Horário por dia da semana e pausas","api","feito"],
+  ["Folgas e bloqueios","Férias, cursos e bloqueios avulsos","api","feito"],
+  ["Regras de antecedência","Mínimo e máximo para o cliente agendar","api","feito"],
+ ]},
+ {n:"Fase 3: Agenda", d:"O coração do produto", t:[
+  ["Motor de disponibilidade","Slots livres pela duração do serviço, jornada, bloqueios e agendamentos existentes","api","feito"],
+  ["Testes do motor","Testes unitários do motor e de integração; conflito simultâneo barrado por restrição de exclusão no Postgres","api","feito"],
+  ["Agenda compartilhada","Visão de dia e semana com uma coluna por profissional","web","feito"],
+  ["Criar, remarcar e cancelar","Clique no horário vazio, arrastar para remarcar, encaixe com confirmação, confirmar, concluir e falta","web","feito"],
+  ["Cadastro rápido de cliente","Nome e WhatsApp direto do agendamento","web","feito"],
+  ["Permissões na agenda","O profissional vê a própria agenda e o master vê todas","auth","feito"],
+ ]},
+ {n:"Fase 4: Link público", d:"O cliente agenda sozinho", t:[
+  ["Página pública do salão","/s/nome-do-salao: profissional, serviço, dia e horário em 4 passos","web","feito"],
+  ["Fluxo de agendamento","Serviço, profissional, horário e confirmação","web","feito"],
+  ["Identificação do cliente","Cliente demo ou nome e WhatsApp agora; login Google pelo Casdoor na Fase 5","auth","feito"],
+  ["Meus agendamentos","Link /a/token sem login para ver e cancelar dentro do prazo; lista para o cliente logado","web","feito"],
+  ["Painel do dia (Início)","Atendimentos e faturamento previsto de hoje, lista para confirmar com lembrete no WhatsApp, link do salão, semana e ocupação da equipe","web","feito"],
+  ["Landing page","Página de apresentação em / para quem não entrou: como funciona, recursos, papéis e perguntas","web","feito"],
+ ]},
+ {n:"Fase CRM: Relacionamento com o cliente", d:"Fazer o cliente voltar", t:[
+  ["Ficha do cliente","Visitas, gasto total, ticket médio, frequência, última visita, profissional preferido, faltas e histórico","web","feito"],
+  ["Etiquetas, aniversário e origem","VIP, noiva e outras; data de nascimento; como conheceu o salão","api","feito"],
+  ["Anotações do atendimento","Linha do tempo com fórmulas e preferências, com autor e data","api","feito"],
+  ["Cuidados com consentimento (LGPD)","Alergias e restrições só com consentimento registrado, por serem dados sensíveis","api","feito"],
+  ["Retorno por serviço","Cada serviço define em quantos dias o cliente costuma voltar","api","feito"],
+  ["Segmentos prontos","Sumidos, retorno, aniversariantes, quem mais gasta e quem falta, com WhatsApp e mensagem pronta","web","feito"],
+  ["Autorização para mensagens","Opção no link público e na ficha; quem não autorizou fica fora das campanhas","web","feito"],
+  ["Foto e apresentação do profissional","Foto e texto curto na página pública, na equipe e na agenda; upload direto ao S3 por URL pré-assinada","web","feito"],
+  ["Foto do cliente","Na ficha, na lista e nos segmentos","web","feito"],
+  ["Menu reorganizado","Grupos Dia a dia e Configurar, ícones, barra inferior no celular com + Agendar","web","feito"],
+  ["Guia rápido e primeiros passos","Tour pelas telas (master e profissional) e lista do que falta configurar","web","feito"],
+  ["Telas mais curtas","Início com abas, agenda compacta, semana em lista no celular, edição em painel","web","feito"],
+  ["Página do cliente mais rápida","Barra fixa com Confirmar, rolagem automática, dados lembrados, Agendar de novo","web","feito"],
+  ["Cupons de desconto","Master cria e personaliza: % ou R$, cor, validade, limite de usos e por cliente, valor mínimo, dias da semana, tipo de serviço e só 1ª visita; pausar e divulgar com link","web","feito"],
+  ["Cupom no agendamento","Campo no link público e no painel com prévia do desconto; link /s/salao?cupom=CODIGO já aplica; valor cobrado com desconto registrado","web","feito"],
+  ["Cartão fidelidade configurável","A cada N visitas concluídas, prêmio automático em cupom pessoal de uso único; carimbos no link do cliente e na ficha; lista Quase lá com WhatsApp","web","feito"],
+  ["Bucket S3 de produção","Criar o bucket privado elife-fotos, CORS para o domínio e usuário IAM restrito","api","a fazer"],
+  ["Comanda e caixa","Valor realmente pago por cliente, para o LTV real","api","a fazer"],
+  ["WhatsApp API e automações","Lembrete na véspera, confirmação com 1 clique, pesquisa pós-atendimento e campanhas","api","bloqueado"],
+  ["Importar clientes","Planilha ou agenda do celular","web","a fazer"],
+  ["Exportar e apagar dados do cliente","Direitos do titular pela LGPD","api","a fazer"],
+ ]},
+ {n:"Fase 5: Login real com Casdoor", d:"Troca do demo pelo provedor", t:[
+  ["Usar o Casdoor compartilhado","login.doliveira.site, com organização elifee própria; script e definição em infra/casdoor","infra","feito"],
+  ["Criar o elifee no Casdoor","Rodar infra/casdoor/provisionar.ps1 com a credencial de admin e validar o cadastro de ponta a ponta","auth","andamento"],
+  ["quarkus-oidc com o Casdoor","Só aceita token de acesso da aplicação do ambiente (elifee-dev ou elifee-prod); o token demo é validado à parte, só com a demo ligada","auth","feito"],
+  ["Web OIDC com PKCE","Criar conta, entrar, sair, renovação automática da sessão e volta para o convite ou a tela de origem","web","feito"],
+  ["Desligar o demo em produção","Fora de dev e teste a API recusa o token demo e a tela de entrada não mostra as contas demo","auth","feito"],
+  ["Login com Google","Criar a credencial no Google Cloud e ligar como provedor no Casdoor","auth","a fazer"],
+  ["Verificar e-mail e recuperar senha","Ligar o provedor de e-mail na aplicação; até lá o cadastro não confere o e-mail e o login não mostra Esqueceu a senha","auth","a fazer"],
+  ["Aplicação elifee-prod no Casdoor","Rodar o script com -Ambiente prod quando elifee.app estiver no ar","infra","a fazer"],
+  ["Convite por e-mail de verdade","SMTP para enviar o link de aceite","api","a fazer"],
+ ]},
+ {n:"Fase 6: Entrega", d:"No ar", t:[
+  ["Registrar elifee.app","Comprado, na Cloudflare; falta apontar para o túnel no deploy","infra","feito"],
+  ["Deploy","Home lab com Docker, Traefik e túnel da Cloudflare; arquivos em deploy/ testados e guia em DEPLOY.md, falta executar no servidor","infra","andamento"],
+  ["Backup do Postgres","Rotina diária","infra","a fazer"],
+  ["Piloto com 1 salão real","Coletar feedback antes da próxima fase","plano","a fazer"],
+ ]},
+];
+const DEC = ["WhatsApp: API oficial da Meta (modelos aprovados, cobrança por conversa) ou API não oficial (mais barata, risco de banimento do número)?","Página pública: hoje está no mesmo app React (SPA). Migrar para Next.js (SSR) por causa do SEO?","O limite de 2 profissionais é fixo ou vale só para o plano básico?","E-mail: qual provedor SMTP usar para confirmar cadastro e recuperar senha?"];
+const LATER = [["Lembretes no WhatsApp","Confirmação com 1 clique"],["Comanda e caixa","Abertura, fechamento e sangria"],["Comissões","Percentual por serviço e profissional"],["Relatórios","Faturamento, ocupação e faltas"],["Sinal via Pix","Proteção contra no-show"],["Lista de espera","Aviso automático de horário vago"],["Ficha do cliente","Fórmulas, fotos e alergias"],["Retorno programado","Corte a cada 30 dias"],["Pacotes e assinaturas","Clube de barba e corte"],["Fidelidade","Pontos, cashback e aniversariantes"],["Estoque","Revenda e consumo"],["Planos pagos","Free e Pro"]];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AREAS = {plano:"Planejamento",infra:"Infra",auth:"Autenticação",api:"API",web:"Web"};
+const ST = ["todos","a fazer","andamento","feito","bloqueado"];
+const cls = s => s.replace(" ","-");
+const all = FASES.flatMap(f => f.t);
+const done = all.filter(t => t[3]==="feito").length;
+const pc = Math.round(done/all.length*100);
+document.getElementById("pct").textContent = pc+"%";
+document.getElementById("pbar").style.width = pc+"%";
+document.getElementById("pmeta").textContent = `${done} de ${all.length} tarefas concluídas · ${all.filter(t=>t[3]==="andamento").length} em andamento`;
+
+document.getElementById("steps").innerHTML = FASES.map(f => {
+ const d = f.t.filter(t=>t[3]==="feito").length, p = Math.round(d/f.t.length*100);
+ return `<div class="step"><b>${esc(f.n)}</b><span>${d}/${f.t.length} · ${esc(f.d)}</span><div class="bar"><i style="width:${p}%"></i></div></div>`;
+}).join("");
+
+document.getElementById("phases").innerHTML = FASES.map(f => `
+ <section class="phase"><div class="ph"><h2>${esc(f.n)}</h2><small>${esc(f.d)}</small></div>
+ <ul>${f.t.map(([t,d,a,s]) => `<li class="t ${cls(s)}" data-a="${a}" data-s="${s}"><span class="dot" aria-hidden="true"></span>
+  <div><div class="tt">${esc(t)}</div><div class="ds">${esc(d)}</div></div>
+  <div class="tags"><span class="tag">${AREAS[a]}</span><span class="tag st">${s==="andamento"?"em andamento":s}</span></div></li>`).join("")}</ul></section>`).join("");
+
+document.getElementById("dec").innerHTML = DEC.map(d=>`<li>${esc(d)}</li>`).join("");
+document.getElementById("later").innerHTML = LATER.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+document.getElementById("upd").textContent = `Última atualização: ${ATUALIZADO} · arquivo docs/acompanhamento-mvp.html no repositório`;
+
+let fs = "todos", fa = "todas";
+const chips = document.getElementById("chips");
+const lbl = s => s==="todos"?"Todos os status":s==="andamento"?"Em andamento":s[0].toUpperCase()+s.slice(1);
+chips.innerHTML = ST.map(s=>`<button id="s-${cls(s)}" data-s="${s}" aria-pressed="${s==="todos"}">${lbl(s)}</button>`).join("")
+ + `<span class="sep"></span>` + ["todas",...Object.keys(AREAS)].map(a=>`<button id="a-${a}" data-a="${a}" aria-pressed="${a==="todas"}">${a==="todas"?"Todas as áreas":AREAS[a]}</button>`).join("");
+const apply = () => {
+ document.querySelectorAll("li.t").forEach(li => li.hidden = !((fs==="todos"||li.dataset.s===fs)&&(fa==="todas"||li.dataset.a===fa)));
+ document.querySelectorAll(".phase").forEach(p => p.hidden = !p.querySelector("li.t:not([hidden])"));
+ chips.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s ? b.dataset.s===fs : b.dataset.a===fa));
+};
+chips.addEventListener("click", e => {
+ const b = e.target.closest("button"); if(!b) return;
+ if(b.dataset.s) fs = b.dataset.s; else fa = b.dataset.a;
+ apply();
+});
+addEventListener("claude:export", e => e.detail.setRows("#phases", FASES.flatMap(f => f.t.map(([t,d,a,s]) => ({Fase:f.n, Tarefa:t, Detalhe:d, Área:AREAS[a], Status:s})))));
+}
+</script>
+</body>
+</html>

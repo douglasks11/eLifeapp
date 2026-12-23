@@ -1,0 +1,5 @@
+# Rodam no servidor (Linux): CRLF quebraria o shebang.
+*.sh text eol=lf
+gradlew text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf

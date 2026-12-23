@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>elifee: como cada usuário vê o app</title>
+<meta name="claude:search" content="Tour visual do elifee, agenda online para salões de beleza e barbearias. Mostra capturas reais das telas na visão do cliente no celular, do profissional e da dona do salão (master), passo a passo, com uma legenda curta em cada tela. Parece um catálogo de telas ou um walkthrough de produto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f6,#150b0f);--ink:light-dark(#21121a,#f6eaee);--mut:light-dark(#6d5560,#c3aab4);--wine:#5c1a2e;--blush:light-dark(#f6dcd8,#3a1c26);--coral:#ff5a4e;--card:light-dark(#fff,#211218);--line:light-dark(#ecdfe2,#3a2530)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.in{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,40px)}
+header{background:var(--wine);color:#fff;padding-block:clamp(32px,6vw,64px) 0;overflow:hidden}
+header .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:end}
+header h1{font-size:clamp(36px,5.4vw,56px)}
+header p{color:#f3cfd4;max-width:60ch;font-size:17px}
+.capa{display:flex;gap:16px;align-items:flex-end;justify-content:center}
+.capa img{display:block;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px #0005}
+.capa .pc{width:68%}.capa .cel{width:28%;border:6px solid #1a0a10;border-bottom:0;border-radius:26px 26px 0 0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;gap:6px;padding-block:10px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:700;border:1px solid var(--line);background:var(--card)}
+nav a:hover,nav a:focus-visible{border-color:var(--wine);outline:none;box-shadow:inset 0 0 0 1px var(--wine)}
+section{padding-block:clamp(40px,6vw,72px);border-bottom:1px solid var(--line)}
+section>.in>h2{font-size:clamp(32px,4vw,46px)}
+.lead{color:var(--mut);max-width:70ch;margin:10px 0 28px;font-size:17px}
+.passos{display:grid;gap:28px}
+.cel-grade{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.pc-grade{grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr))}
+figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.tela{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cel-grade .tela{aspect-ratio:390/760;overflow-y:auto;border:8px solid #1a0a10;border-radius:34px;scrollbar-width:thin}
+.pc-grade .tela{aspect-ratio:1366/820;overflow-y:auto;scrollbar-width:thin}
+.pc-grade .tela::before{content:"";display:block;height:22px;background:light-dark(#efe4e6,#2b1820);border-bottom:1px solid var(--line);position:sticky;top:0;
+  background-image:radial-gradient(circle at 14px 11px,#ff5a4e 4px,transparent 5px),radial-gradient(circle at 30px 11px,#f2b84b 4px,transparent 5px),radial-gradient(circle at 46px 11px,#5bbd72 4px,transparent 5px)}
+.tela img{display:block;width:100%;height:auto}
+figcaption{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.n{grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--coral);color:#2a0b0b;font-weight:700}
+figcaption b{font-size:17px}figcaption span{color:var(--mut)}
+.regras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:32px}
+.regras div{background:var(--blush);border-radius:14px;padding:16px 18px}
+.regras b{display:block;margin-bottom:4px}
+footer{padding-block:28px;color:var(--mut);font-size:14px}
+@media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div>
+      <h1>Como cada pessoa vê o elifee</h1>
+      <p>Telas reais do MVP rodando no modo demonstração, com o salão de exemplo “Studio Demo elifee”. São três visões: o cliente marca pelo celular, o profissional cuida da própria agenda e a dona do salão vê e controla tudo.</p>
+      <p style="padding-bottom:clamp(24px,4vw,48px)">Role dentro de cada tela para ver ela inteira.</p>
+    </div>
+    <div class="capa">
+      <img class="pc" src="telas/m2-dia.png" alt="Agenda do dia com uma coluna por profissional">
+      <img class="cel" src="telas/c3-horarios.png" alt="Escolha de horário no celular">
+    </div>
+  </div>
+</header>
+<nav><div class="in scroll">
+  <a href="#cliente">Cliente</a><a href="#profissional">Profissional</a><a href="#master">Dona do salão</a>
+</div></nav>
+
+<section id="cliente"><div class="in">
+  <h2>Cliente</h2>
+  <p class="lead">O cliente abre o link do salão (por exemplo, pelo Instagram ou WhatsApp) e marca sozinho em 4 passos, sem precisar criar conta. Depois, ele recebe um link para ver ou cancelar o horário.</p>
+  <div class="passos cel-grade" id="g-cliente"></div>
+  <div class="regras">
+    <div><b>Só aparecem horários livres</b>A tela já desconta a jornada do profissional, a pausa do almoço, as folgas, os outros clientes e o tempo de limpeza entre atendimentos.</div>
+    <div><b>Antecedência do salão</b>O salão define com quanto tempo de antecedência dá para marcar (2h no demo) e até quantos dias à frente (60).</div>
+    <div><b>Sem login obrigatório</b>Basta nome e WhatsApp. Se o cliente já estiver cadastrado com aquele número, o horário entra no cadastro dele.</div>
+  </div>
+</div></section>
+
+<section id="profissional"><div class="in">
+  <h2>Profissional</h2>
+  <p class="lead">O profissional (Rafael, barbeiro) vê só a própria agenda, cadastra os próprios serviços com duração e preço e monta a própria jornada. Ele consegue ver a equipe, mas não mexe na agenda dos outros.</p>
+  <div class="passos pc-grade" id="g-prof"></div>
+  <div class="passos cel-grade" id="g-prof-cel" style="margin-top:28px"></div>
+</div></section>
+
+<section id="master"><div class="in">
+  <h2>Dona do salão (master)</h2>
+  <p class="lead">A master (Carla) vê a agenda de todo mundo lado a lado, agenda por qualquer profissional, faz encaixes, convida até 2 profissionais e configura o salão. Ela também atende, então tem a própria coluna na agenda.</p>
+  <div class="passos pc-grade" id="g-master"></div>
+</div></section>
+
+<footer><div class="in">Capturas feitas em 21/12/2026 no ambiente local, com os dados de exemplo do modo demonstração. Nomes, telefones e agendamentos são fictícios.</div></footer>
+
+<script>
+{
+  const telas = {
+    "g-cliente": [
+      ["c1-salao", "Abre o link do salão", "Nome, endereço e quem atende."],
+      ["c2-servicos", "Escolhe o profissional e o serviço", "Cada serviço mostra a duração e o preço."],
+      ["c3-horarios", "Escolhe o dia e o horário", "Os dias mostram quantos horários livres têm."],
+      ["c4-dados", "Informa nome e WhatsApp", "Um resumo do que está sendo marcado aparece antes de confirmar."],
+      ["c5-confirmado", "Recebe a confirmação", "Com um link próprio para ver ou cancelar depois."],
+      ["c6-link", "Abre o link do agendamento", "Sem login. Também tem um atalho para o WhatsApp do salão."],
+      ["c7-cancelar", "Cancela, se precisar", "Só até o prazo do salão. O horário volta a ficar livre."],
+      ["c8-meus", "Ou entra na conta", "Quem faz login vê todos os próprios agendamentos."],
+    ],
+    "g-prof": [
+      ["p1-inicio", "Início", "Quantos atendimentos tem hoje e quais são os próximos."],
+      ["p2-semana", "Agenda da semana", "Só a coluna dele. Clique no vazio para agendar e arraste para remarcar."],
+      ["p3-servicos", "Meus serviços", "Duração, intervalo de limpeza, preço e categoria."],
+      ["p4-horarios", "Horários", "Jornada por dia com pausa, opção de copiar para os outros dias, folgas e cursos."],
+    ],
+    "g-prof-cel": [
+      ["p5-celular", "No celular", "O mesmo painel se ajusta à tela do telefone."],
+    ],
+    "g-master": [
+      ["m1-inicio", "Início", "Resumo do salão: equipe, clientes e atendimentos de hoje."],
+      ["m2-dia", "Agenda do dia", "Uma coluna por profissional. O hachurado indica fora do expediente, e o agendamento feito pelo link aparece na hora."],
+      ["m3-detalhe", "Detalhe do agendamento", "Confirmar, concluir, falta, cancelar, remarcar e abrir o WhatsApp do cliente."],
+      ["m4-novo", "Novo agendamento", "Horários livres prontos, ou outro horário com opção de encaixe. Busca o cliente ou cadastra na hora."],
+      ["m5-equipe", "Equipe", "Até 2 profissionais por convite. Define quem atende."],
+      ["m6-salao", "Salão", "Dados do salão e o link para divulgar aos clientes."],
+    ],
+  };
+  for (const [id, lista] of Object.entries(telas)) {
+    document.getElementById(id).innerHTML = lista.map(([f, t, d], i) => `
+      <figure>
+        <div class="tela" tabindex="0" aria-label="${t}"><img loading="lazy" src="telas/${f}.png" alt="${t}"></div>
+        <figcaption><span class="n">${i + 1}</span><b>${t}</b><span>${d}</span></figcaption>
+      </figure>`).join("");
+  }
+}
+</script>
+</body>
+</html>

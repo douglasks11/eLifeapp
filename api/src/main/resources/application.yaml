@@ -1,0 +1,138 @@
+quarkus:
+  application:
+    name: elife-api
+  http:
+    port: 8085
+    cors:
+      enabled: true
+      origins: ${ELIFE_WEB_URL:http://localhost:5175}
+      methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+      headers: Authorization,Content-Type
+  datasource:
+    db-kind: postgresql
+    username: ${DB_USER:elife}
+    password: ${DB_PASSWORD:elife}
+  flyway:
+    migrate-at-start: true
+    locations: db
+  smallrye-openapi:
+    info-title: elifee API
+  swagger-ui:
+    always-include: true
+  s3:
+    # Path-style (http://endpoint/bucket/key): obrigatório no LocalStack, funciona também na AWS.
+    path-style-access: true
+    sync-client:
+      type: url
+    devservices:
+      enabled: false
+    aws:
+      region: ${AWS_REGION:us-east-1}
+      credentials:
+        type: static
+        static-provider:
+          access-key-id: ${AWS_ACCESS_KEY_ID:test}
+          secret-access-key: ${AWS_SECRET_ACCESS_KEY:test}
+  # --- Autenticação -------------------------------------------------------
+  # Contas de verdade: token de acesso do Casdoor (tenant padrão).
+  # Conta demo: token local de POST /v1/demo/login (tenant "token_demo", só com elife.demo.enabled).
+  # Quem escolhe o tenant é auth/TenantPorEmissor.
+  oidc:
+    application-type: service
+    auth-server-url: ${CASDOOR_URL:https://login.doliveira.site}
+    client-id: ${CASDOOR_CLIENT_ID:elifee-dev}
+    token:
+      audience: ${CASDOOR_CLIENT_ID:elifee-dev}
+      # O Casdoor assina id, access e refresh token com a mesma chave: só o de acesso entra na API.
+      required-claims:
+        tokenType: access-token
+    token_demo:
+      tenant-enabled: ${elife.demo.enabled}
+      application-type: service
+      # Par de demo-keys/privateKey.pem (só para dev).
+      public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmIb1wA1whtgPQxsPnTTH/anntihoMYBbUcDsEgtRBr391whH6dmLY7pYhwf95ucm4S0/aDxE+u6vopWzZPMaCFh2rrQsc8U1jKjskgconQjgXBRWYLVBOh++uO+QpU2lM5N/lelSla9rBqeHW9MSW+s32hAoxSwtIe1DO+OfUbqjsmS6NwGHo71ZpPoqooyIgE9eBgmfz3UcrGUQS+YN4txlLOI+dtW0E8Exkwg4Ru9eLxjV82UCLsHtCKTjFFVJ4naCHom2gn6Xpo187TaKDqsBqniXqpFG7N2nYk9Z9MyNt9TOkb0OTH9Cfv3qvTR/Km8uSf1DEjyN6Gvq7s6VLwIDAQAB
+      token:
+        issuer: elife-demo
+    devservices:
+      enabled: false
+  keycloak:
+    devservices:
+      enabled: false
+  log:
+    category:
+      "br.com.elife":
+        level: INFO
+
+# Assinatura do token da conta demo.
+smallrye:
+  jwt:
+    sign:
+      key:
+        location: demo-keys/privateKey.pem
+
+elife:
+  web-url: ${ELIFE_WEB_URL:http://localhost:5175}
+  limites:
+    profissionais-por-salao: 2
+  convite:
+    validade-dias: 7
+  demo:
+    # Só liga nos perfis dev e test. Em produção fica desligado.
+    enabled: false
+  fotos:
+    # Bucket privado: leitura e envio só por URL pré-assinada.
+    bucket: ${ELIFE_FOTOS_BUCKET:elife-fotos}
+    # Endpoint que o NAVEGADOR enxerga para as URLs pré-assinadas. Vazio = o mesmo do back (ou AWS).
+    presign-endpoint: ${AWS_S3_PRESIGN_ENDPOINT:}
+    upload-minutos: 10
+    leitura-minutos: 120
+    tamanho-max-bytes: 5242880
+    # Cria o bucket e o CORS ao subir (só no LocalStack: dev e test). Em produção o bucket é criado fora do app.
+    criar-bucket: false
+
+"%dev":
+  quarkus:
+    datasource:
+      devservices:
+        enabled: false
+      jdbc:
+        url: ${DB_URL:jdbc:postgresql://localhost:5434/elife}
+    s3:
+      endpoint-override: ${AWS_S3_ENDPOINT:http://localhost:4567}
+  elife:
+    demo:
+      enabled: true
+    fotos:
+      criar-bucket: true
+
+"%prod":
+  quarkus:
+    oidc:
+      client-id: ${CASDOOR_CLIENT_ID:elifee-prod}
+      token:
+        audience: ${CASDOOR_CLIENT_ID:elifee-prod}
+    datasource:
+      jdbc:
+        url: ${DB_URL:jdbc:postgresql://localhost:5434/elife}
+
+# Nos testes o Quarkus sobe um Postgres descartável (Dev Services / Docker).
+"%test":
+  quarkus:
+    http:
+      test-port: 0
+    # Sem Casdoor nos testes: o tenant padrão confere os tokens com a chave de demo-keys.
+    oidc:
+      auth-server-url: ""
+      public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmIb1wA1whtgPQxsPnTTH/anntihoMYBbUcDsEgtRBr391whH6dmLY7pYhwf95ucm4S0/aDxE+u6vopWzZPMaCFh2rrQsc8U1jKjskgconQjgXBRWYLVBOh++uO+QpU2lM5N/lelSla9rBqeHW9MSW+s32hAoxSwtIe1DO+OfUbqjsmS6NwGHo71ZpPoqooyIgE9eBgmfz3UcrGUQS+YN4txlLOI+dtW0E8Exkwg4Ru9eLxjV82UCLsHtCKTjFFVJ4naCHom2gn6Xpo187TaKDqsBqniXqpFG7N2nYk9Z9MyNt9TOkb0OTH9Cfv3qvTR/Km8uSf1DEjyN6Gvq7s6VLwIDAQAB
+      token:
+        issuer: http://casdoor-teste
+    # LocalStack descartável para o S3, com o bucket já criado.
+    s3:
+      devservices:
+        enabled: true
+        buckets: elife-fotos
+  elife:
+    demo:
+      enabled: true
+    fotos:
+      criar-bucket: true

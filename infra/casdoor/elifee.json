@@ -1,0 +1,228 @@
+{
+  "endpoint": "https://login.doliveira.site",
+  "organization": {
+    "owner": "admin",
+    "name": "elifee",
+    "displayName": "elifee",
+    "websiteUrl": "https://elifee.app",
+    "favicon": "",
+    "logo": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 99 40'%3E%3Ctext y='32' font-family='Georgia' font-size='36' fill='%23ff5a4e'%3Eelifee%3C/text%3E%3C/svg%3E",
+    "passwordType": "bcrypt",
+    "passwordOptions": [
+      "AtLeast8"
+    ],
+    "passwordObfuscatorType": "Plain",
+    "passwordObfuscatorKey": "",
+    "countryCodes": [
+      "BR"
+    ],
+    "defaultAvatar": "",
+    "languages": [
+      "pt"
+    ],
+    "tags": [],
+    "initScore": 0,
+    "enableSoftDeletion": false,
+    "isProfilePublic": false,
+    "mfaItems": [],
+    "accountItems": [
+      { "name": "Organization", "visible": true, "viewRule": "Public", "modifyRule": "Admin" },
+      { "name": "ID", "visible": true, "viewRule": "Public", "modifyRule": "Immutable" },
+      { "name": "Name", "visible": true, "viewRule": "Public", "modifyRule": "Admin" },
+      { "name": "Display name", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Avatar", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "User type", "visible": true, "viewRule": "Public", "modifyRule": "Admin" },
+      { "name": "Password", "visible": true, "viewRule": "Self", "modifyRule": "Self" },
+      { "name": "Email", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Phone", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Country code", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Country/Region", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Location", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Language", "visible": true, "viewRule": "Public", "modifyRule": "Self" },
+      { "name": "Signup application", "visible": true, "viewRule": "Public", "modifyRule": "Admin" },
+      { "name": "Roles", "visible": true, "viewRule": "Public", "modifyRule": "Immutable" },
+      { "name": "Permissions", "visible": true, "viewRule": "Public", "modifyRule": "Immutable" },
+      { "name": "Groups", "visible": true, "viewRule": "Public", "modifyRule": "Admin" },
+      { "name": "3rd-party logins", "visible": true, "viewRule": "Self", "modifyRule": "Self" },
+      { "name": "Properties", "visible": false, "viewRule": "Admin", "modifyRule": "Admin" },
+      { "name": "Is admin", "visible": true, "viewRule": "Admin", "modifyRule": "Admin" },
+      { "name": "Is forbidden", "visible": true, "viewRule": "Admin", "modifyRule": "Admin" },
+      { "name": "Is deleted", "visible": true, "viewRule": "Admin", "modifyRule": "Admin" },
+      { "name": "Multi-factor authentication", "visible": true, "viewRule": "Self", "modifyRule": "Self" }
+    ],
+    "themeData": {
+      "themeType": "default",
+      "colorPrimary": "#5b1a2e",
+      "borderRadius": 10,
+      "isCompact": false,
+      "isEnabled": true
+    }
+  },
+  "cert": {
+    "owner": "admin",
+    "name": "elifee-cert",
+    "displayName": "elifee JWT",
+    "scope": "JWT",
+    "type": "x509",
+    "cryptoAlgorithm": "RS256",
+    "bitSize": 4096,
+    "expireInYears": 20
+  },
+  "applications": {
+    "dev": {
+      "owner": "admin",
+      "name": "elifee-dev",
+      "clientId": "elifee-dev",
+      "displayName": "elifee (Dev)",
+      "homepageUrl": "http://localhost:5175",
+      "redirectUris": [
+        "http://localhost:5175/auth/retorno",
+        "http://localhost:5175/",
+        "https://elifee-dev.doliveira.site/auth/retorno",
+        "https://elifee-dev.doliveira.site/"
+      ]
+    },
+    "prod": {
+      "owner": "admin",
+      "name": "elifee-prod",
+      "clientId": "elifee-prod",
+      "displayName": "elifee",
+      "homepageUrl": "https://elifee.app",
+      "redirectUris": [
+        "https://elifee.app/auth/retorno",
+        "https://elifee.app/"
+      ]
+    }
+  },
+  "applicationDefaults": {
+    "title": "elifee",
+    "description": "Login do elifee",
+    "logo": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 99 40'%3E%3Ctext y='32' font-family='Georgia' font-size='36' fill='%23ff5a4e'%3Eelifee%3C/text%3E%3C/svg%3E",
+    "enablePassword": true,
+    "enableSignUp": true,
+    "enableSigninSession": false,
+    "enableAutoSignin": false,
+    "enableCodeSignin": false,
+    "enableLinkWithEmail": false,
+    "tokenFormat": "JWT-Standard",
+    "tokenSigningMethod": "RS256",
+    "tokenFields": [],
+    "expireInHours": 1,
+    "refreshExpireInHours": 720,
+    "failedSigninLimit": 5,
+    "failedSigninFrozenTime": 15,
+    "grantTypes": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "providers": [],
+    "signinMethods": [
+      { "name": "Password", "displayName": "Senha", "rule": "All" }
+    ],
+    "signinItems": [
+      { "name": "Logo", "visible": true, "label": "", "placeholder": "", "customCss": "", "rule": "None" },
+      {
+        "name": "Username",
+        "visible": true,
+        "label": "E-mail",
+        "placeholder": "voce@exemplo.com",
+        "customCss": ".login-username {}",
+        "rule": "None"
+      },
+      {
+        "name": "Password",
+        "visible": true,
+        "label": "Senha",
+        "placeholder": "",
+        "customCss": ".login-password {}",
+        "rule": "None"
+      },
+      { "name": "Forgot password?", "visible": false, "label": "", "placeholder": "", "customCss": "", "rule": "None" },
+      {
+        "name": "Login button",
+        "visible": true,
+        "label": "",
+        "placeholder": "",
+        "customCss": ".login-button-box { margin-bottom: 5px; } .login-button { width: 100%; }",
+        "rule": "None"
+      },
+      {
+        "name": "Signup link",
+        "visible": true,
+        "label": "",
+        "placeholder": "",
+        "customCss": ".login-signup-link { margin: 16px 0 24px; display: flex; justify-content: center; }",
+        "rule": "None"
+      },
+      { "name": "Providers", "visible": true, "label": "", "placeholder": "", "customCss": "", "rule": "None" }
+    ],
+    "signupItems": [
+      {
+        "prompted": false,
+        "label": "",
+        "placeholder": "",
+        "regex": "",
+        "type": "",
+        "customCss": "",
+        "options": [],
+        "name": "ID",
+        "visible": false,
+        "required": true,
+        "rule": "Random"
+      },
+      {
+        "prompted": false,
+        "label": "Nome",
+        "placeholder": "",
+        "regex": "",
+        "type": "",
+        "customCss": "",
+        "options": [],
+        "name": "Display name",
+        "visible": true,
+        "required": true,
+        "rule": "None"
+      },
+      {
+        "prompted": false,
+        "label": "E-mail",
+        "placeholder": "",
+        "regex": "",
+        "type": "",
+        "customCss": "",
+        "options": [],
+        "name": "Email",
+        "visible": true,
+        "required": true,
+        "rule": "No verification"
+      },
+      {
+        "prompted": false,
+        "label": "Senha",
+        "placeholder": "",
+        "regex": "",
+        "type": "",
+        "customCss": "",
+        "options": [],
+        "name": "Password",
+        "visible": true,
+        "required": true,
+        "rule": "None"
+      },
+      {
+        "prompted": false,
+        "label": "Repita a senha",
+        "placeholder": "",
+        "regex": "",
+        "type": "",
+        "customCss": "",
+        "options": [],
+        "name": "Confirm password",
+        "visible": true,
+        "required": true,
+        "rule": "None"
+      }
+    ],
+    "footerHtml": "<span></span>"
+  }
+}

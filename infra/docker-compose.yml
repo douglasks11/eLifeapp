@@ -1,0 +1,44 @@
+# Ambiente local do elifee.
+# Postgres do app e LocalStack (S3 das fotos, bucket elife-fotos).
+# Contas e login ficam no Casdoor compartilhado (https://login.doliveira.site), ver casdoor/.
+name: elife
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: elife-postgres
+    environment:
+      POSTGRES_DB: elife
+      POSTGRES_USER: elife
+      POSTGRES_PASSWORD: elife
+    ports:
+      - "5434:5432"
+    volumes:
+      - elife-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elife -d elife"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3 local para as fotos (bucket privado elife-fotos, criado pela API ao subir em dev).
+  # Porta 4567 no host para não brigar com o LocalStack de outros projetos (4566).
+  localstack:
+    image: localstack/localstack:3
+    container_name: elife-localstack
+    environment:
+      SERVICES: s3
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "4567:4566"
+    volumes:
+      - elife-localstack:/var/lib/localstack
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -Eq 's3.: .(available|running)'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  elife-pgdata:
+  elife-localstack:

@@ -1,0 +1,104 @@
+# elifee no home lab: um projeto compose por ambiente. Suba sempre por deploy/deploy.sh <dev|prod>.
+#
+#   web (nginx)    -> https://${WEB_HOST}
+#   api (Quarkus)  -> https://${API_HOST}
+#   postgres       -> só na rede interna
+#
+# O login é o Casdoor compartilhado. O TLS termina na Cloudflare; o tráfego chega pelo Traefik da infra.
+name: elifee-${DEPLOY_ENV:?defina DEPLOY_ENV no .env da stack}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: elifee-${DEPLOY_ENV}-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: elifee
+      POSTGRES_USER: elifee
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elifee -d elifee"]
+      interval: 5s
+      retries: 12
+    logging: *logging
+    deploy: { resources: { limits: { memory: 256M } } }
+
+  api:
+    image: elifee/api:${DEPLOY_ENV}
+    build: { context: ../api }
+    container_name: elifee-${DEPLOY_ENV}-api
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      # A imagem roda no perfil prod do Quarkus nos dois ambientes: contas demo desligadas.
+      DB_URL: jdbc:postgresql://postgres:5432/elifee
+      DB_USER: elifee
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ELIFE_WEB_URL: https://${WEB_HOST:?defina WEB_HOST}
+      CASDOOR_URL: ${CASDOOR_URL:?defina CASDOOR_URL}
+      CASDOOR_CLIENT_ID: ${CASDOOR_CLIENT_ID:?defina CASDOOR_CLIENT_ID}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-sem-chave}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-sem-chave}
+      ELIFE_FOTOS_BUCKET: ${ELIFE_FOTOS_BUCKET:-elife-fotos}
+    networks: [internal, traefik]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-api.rule=Host(`${API_HOST:?defina API_HOST}`)"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-api.entrypoints=web"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-api.middlewares=compress@file,secure-headers@file"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-api.service=elifee-${DEPLOY_ENV}-api"
+      - "traefik.http.services.elifee-${DEPLOY_ENV}-api.loadbalancer.server.port=8085"
+      # /q (health e Swagger) não sai para a internet.
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-q.rule=Host(`${API_HOST}`) && PathPrefix(`/q`)"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-q.priority=1000"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-q.entrypoints=web"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-q.middlewares=elifee-${DEPLOY_ENV}-nega"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-q.service=elifee-${DEPLOY_ENV}-api"
+      - "traefik.http.middlewares.elifee-${DEPLOY_ENV}-nega.ipallowlist.sourcerange=127.0.0.1/32"
+    logging: *logging
+    deploy: { resources: { limits: { memory: 512M } } }
+
+  web:
+    image: elifee/web:${DEPLOY_ENV}
+    build:
+      context: ../web
+      args:
+        VITE_API_URL: https://${API_HOST}
+        VITE_CASDOOR_URL: ${CASDOOR_URL}
+        VITE_CASDOOR_CLIENT_ID: ${CASDOOR_CLIENT_ID}
+    container_name: elifee-${DEPLOY_ENV}-web
+    restart: unless-stopped
+    networks: [traefik]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-web.rule=Host(`${WEB_HOST}`)"
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-web.entrypoints=web"
+      # secure-headers@file manda noindex: serve para dev. Em prod, o .env troca pelo elifee-prod-site.
+      - "traefik.http.routers.elifee-${DEPLOY_ENV}-web.middlewares=${WEB_MIDDLEWARES:-compress@file,secure-headers@file}"
+      - "traefik.http.middlewares.elifee-${DEPLOY_ENV}-site.headers.frameDeny=true"
+      - "traefik.http.middlewares.elifee-${DEPLOY_ENV}-site.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.elifee-${DEPLOY_ENV}-site.headers.referrerPolicy=strict-origin-when-cross-origin"
+      - "traefik.http.services.elifee-${DEPLOY_ENV}-web.loadbalancer.server.port=8080"
+    logging: *logging
+    deploy: { resources: { limits: { memory: 64M } } }
+
+networks:
+  internal:
+    name: elifee-${DEPLOY_ENV}
+  traefik:
+    name: ${TRAEFIK_NETWORK:?defina TRAEFIK_NETWORK (web-dev ou web-prod)}
+    external: true
+
+volumes:
+  pgdata:
+    name: elifee-${DEPLOY_ENV}-pgdata

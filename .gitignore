@@ -1,0 +1,18 @@
+# Build
+api/build/
+api/.gradle/
+web/node_modules/
+web/dist/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Ambiente
+.env
+.env.local
+web/.env.local
+client_secret*.json
+web/tsconfig.tsbuildinfo
