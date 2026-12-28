@@ -13,9 +13,6 @@ public interface FotosConfig {
     @WithName("presign-endpoint")
     Optional<String> presignEndpoint();
 
-    @WithName("upload-minutos")
-    int uploadMinutos();
-
     @WithName("leitura-minutos")
     int leituraMinutos();
 

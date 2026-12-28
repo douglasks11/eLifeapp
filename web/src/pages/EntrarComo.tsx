@@ -19,14 +19,14 @@ export default function EntrarComo() {
     if (demoDisponivel) demoAuth.personas().then(setPersonas).catch((e) => setErro(e.message));
   }, [demoDisponivel]);
 
-  if (me) return <Navigate to={de} replace />;
+  if (me && !ocupado) return <Navigate to={de} replace />;
 
   async function entrar(chave: string) {
     setOcupado(chave);
     setErro(null);
     try {
       await entrarComo(chave, chave === "novo" ? nomeNovo : undefined);
-      nav(de, { replace: true });
+      nav(chave === "admin" ? "/admin" : de, { replace: true });
     } catch (e) {
       setErro((e as Error).message);
     } finally {
@@ -55,7 +55,7 @@ export default function EntrarComo() {
               <span className="avatar">{p.chave === "novo" ? "+" : iniciais(p.nome)}</span>
               <div>
                 <b>{p.chave === "novo" ? "Nova conta" : p.nome}</b>
-                <span className="tag">{p.chave === "novo" ? "Sem salão" : nomePapel(p.papel)}</span>
+                <span className="tag">{p.chave === "novo" ? "Sem salão" : p.chave === "admin" ? "SYSTEM_ADMIN" : nomePapel(p.papel)}</span>
                 <p className="mut">{p.descricao}</p>
                 {p.chave === "novo" && (
                   <>

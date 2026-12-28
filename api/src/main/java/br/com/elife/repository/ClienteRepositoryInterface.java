@@ -16,7 +16,8 @@ public interface ClienteRepositoryInterface {
     ClienteEntity buscar(UUID id, UUID salaoId);
 
     /** Compara só os dígitos do telefone. */
-    ClienteEntity buscarPorTelefone(UUID salaoId, String telefone);
+    /** Fichas do salão com esse telefone, da mais antiga para a mais nova. */
+    List<ClienteEntity> listarPorTelefone(UUID salaoId, String telefone);
 
     ClienteEntity buscarPorUsuario(UUID salaoId, String usuarioSub);
     ClienteEntity atualizarFicha(ClienteEntity cliente);

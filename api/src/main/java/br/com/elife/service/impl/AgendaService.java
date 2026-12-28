@@ -112,7 +112,8 @@ public class AgendaService implements AgendaServiceInterface {
         core.validarHorario(alvo.getId(), alvo.getNome(), servico.getDuracaoMin(), servico.getIntervaloMin(), r.inicio(), encaixe);
         // Cupom conferido antes do cadastro rápido: cliente novo conta como primeira visita.
         PromocaoServiceInterface.Aplicacao cupom = r.cupom() == null || r.cupom().isBlank() ? null
-                : promocoes.aplicar(saloes.buscarPorId(alvo.getSalaoId()), r.cupom(), servico, r.inicio(), r.clienteId());
+                : promocoes.aplicar(saloes.buscarPorId(alvo.getSalaoId()), r.cupom(), servico, r.inicio(), r.clienteId(),
+                        r.clienteId() == null ? List.of() : List.of(r.clienteId()));
         ClienteEntity cliente = resolverCliente(alvo.getSalaoId(), r);
 
         UUID id = core.gravar(AgendamentoEntity.builder()
@@ -207,8 +208,8 @@ public class AgendaService implements AgendaServiceInterface {
         if (r.novoCliente() == null) {
             throw new RegraNegocioException("cliente_obrigatorio", "Escolha um cliente ou cadastre um novo.");
         }
-        ClienteEntity existente = clientes.buscarPorTelefone(salaoId, r.novoCliente().telefone());
-        if (existente != null) return existente;
+        List<ClienteEntity> existentes = clientes.listarPorTelefone(salaoId, r.novoCliente().telefone());
+        if (!existentes.isEmpty()) return existentes.get(0);
         ClienteRequest n = r.novoCliente();
         return clientes.inserir(ClienteEntity.builder().salaoId(salaoId).nome(n.nome().trim())
                 .telefone(n.telefone()).email(n.email()).observacoes(n.observacoes()).build());

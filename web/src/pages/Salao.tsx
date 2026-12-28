@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Publico, Salao as SalaoT } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
+import Aparencia from "../components/Aparencia";
 import { nomePublico } from "../components/ui";
 
 export default function Salao() {
@@ -11,6 +13,8 @@ export default function Salao() {
   const [form, setForm] = useState({
     nome: s.nome, publico: s.publico, telefone: s.telefone ?? "", endereco: s.endereco ?? "", cidade: s.cidade ?? "", uf: s.uf ?? "",
   });
+  const [params, setParams] = useSearchParams();
+  const aba = master && params.get("aba") === "aparencia" ? "aparencia" : "dados";
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -37,7 +41,13 @@ export default function Salao() {
         Link para os clientes agendarem: <a href={`/s/${s.slug}`} target="_blank" rel="noreferrer">{location.origin}/s/{s.slug}</a>
         {!master && " · Só o master pode editar estes dados."}
       </p>
-      <form className="cartao" onSubmit={salvar}>
+      {master && (
+        <div className="seg-abas" role="tablist" aria-label="Salão">
+          <button role="tab" aria-selected={aba === "dados"} className={aba === "dados" ? "on" : ""} onClick={() => setParams({}, { replace: true })}>Dados</button>
+          <button role="tab" aria-selected={aba === "aparencia"} className={aba === "aparencia" ? "on" : ""} onClick={() => setParams({ aba: "aparencia" }, { replace: true })}>Aparência</button>
+        </div>
+      )}
+      {aba === "aparencia" ? <Aparencia /> : <form className="cartao" onSubmit={salvar}>
         <fieldset disabled={!master}>
           <label htmlFor="e-nome">Nome</label>
           <input id="e-nome" required value={form.nome} onChange={(e) => set("nome", e.target.value)} />
@@ -71,7 +81,7 @@ export default function Salao() {
           {msg && <p className={msg.ok ? "ok" : "erro"}>{msg.t}</p>}
           {master && <button className="btn">Salvar</button>}
         </fieldset>
-      </form>
+      </form>}
     </div>
   );
 }

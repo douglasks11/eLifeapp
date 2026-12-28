@@ -22,7 +22,7 @@ public interface PublicoServiceInterface {
     /** usuarioSub/nome/email vêm do token quando o cliente está logado; senão são null. */
     AgendamentoPublicoResponse agendar(String slug, AgendamentoPublicoRequest request, String usuarioSub, String email);
 
-    AgendamentoPublicoResponse verPorToken(String token);
+    AgendamentoPublicoResponse verPorToken(String token, String usuarioSub);
 
     /** Prévia do desconto no link público (procura o cliente pelo login ou telefone). */
     CupomAplicadoResponse validarCupom(String slug, ValidarCupomRequest r, String usuarioSub);

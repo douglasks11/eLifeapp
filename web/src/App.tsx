@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import DemoBanner from "./components/DemoBanner";
 import Layout from "./components/Layout";
+import Admin from "./pages/admin/Admin";
 import Agenda from "./pages/Agenda";
 import BemVindo from "./pages/BemVindo";
 import Clientes from "./pages/Clientes";
@@ -38,9 +39,11 @@ export default function App() {
 }
 
 function Protegido() {
-  const { me } = useAuth();
+  const { me, aviso } = useAuth();
   const loc = useLocation();
+  if (!me && aviso) return <div className="pagina estreita"><h1>Não deu para entrar</h1><p>{aviso} Se foi engano, fale com o suporte.</p></div>;
   if (!me) return loc.pathname === "/" ? <Landing /> : <Navigate to="/entrar" replace state={{ de: loc.pathname }} />;
+  if (me.sistemaAdmin && loc.pathname.startsWith("/admin")) return <Admin />;
   if (!me.papel) return <BemVindo />;
   return (
     <Routes>

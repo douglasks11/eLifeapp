@@ -6,7 +6,8 @@ import java.util.UUID;
 /** O que a página pública do salão mostra (sem dados internos). */
 public record SalaoPublicoResponse(String nome, String slug, String publico, String telefone, String endereco,
                                    String cidade, String uf, int antecedenciaMinHoras, int antecedenciaMaxDias,
-                                   List<Profissional> profissionais, Fidelidade fidelidade) {
+                                   List<Profissional> profissionais, Fidelidade fidelidade,
+                                   String capaUrl, String fundo, String fundoUrl) {
 
     /** Programa de fidelidade ativo (null se não há). */
     public record Fidelidade(String nome, int visitas, String tipo, int valor) {

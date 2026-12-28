@@ -8,10 +8,11 @@ COPY . .
 ARG VITE_API_URL
 ARG VITE_CASDOOR_URL
 ARG VITE_CASDOOR_CLIENT_ID
-RUN : "${VITE_API_URL:?}" "${VITE_CASDOOR_URL:?}" "${VITE_CASDOOR_CLIENT_ID:?}" && npm run build
+RUN : "${VITE_API_URL:?}" "${VITE_CASDOOR_URL:?}" "${VITE_CASDOOR_CLIENT_ID:?}" && npm run build \
+  && sed -i "s|__ORIGENS__|$VITE_API_URL $VITE_CASDOOR_URL|g" nginx.conf
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=4 \

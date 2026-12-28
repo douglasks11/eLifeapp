@@ -7,9 +7,18 @@ export async function compartilharLink(salaoId: string, nome: string, link: stri
   } else {
     try { await navigator.clipboard.writeText(link); r = "copiado"; } catch { return "falhou"; }
   }
+  marcarCompartilhado(salaoId);
+  return r;
+}
+
+export function marcarCompartilhado(salaoId: string) {
   localStorage.setItem(`elife.link.${salaoId}`, "1");
   dispatchEvent(new Event("elife:link"));
-  return r;
+}
+
+/** Abre o WhatsApp com o convite pronto; a pessoa escolhe "Meu status" ou uma conversa. */
+export function linkAgendaAberta(nome: string, link: string) {
+  return `https://wa.me/?text=${encodeURIComponent(`📅 *Agenda aberta no ${nome}!*\nEscolha o serviço, o dia e o horário e já deixe marcado:\n${link}`)}`;
 }
 
 export const linkJaCompartilhado = (salaoId: string) => localStorage.getItem(`elife.link.${salaoId}`) !== null;

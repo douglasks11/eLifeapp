@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, configurarAuth } from "../api/client";
+import { api, ApiError, configurarAuth } from "../api/client";
 import type { Me } from "../api/types";
 import { demoAuth } from "./demoAuth";
 import { oidcAuth } from "./oidcAuth";
@@ -17,6 +17,8 @@ interface AuthCtx {
   entrarComo(persona: string, nome?: string): Promise<void>;
   sair(): Promise<void>;
   recarregar(): Promise<void>;
+  /** Conta excluída pela administração: explica por que a pessoa saiu. */
+  aviso: string | null;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -28,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const [modoDemo, setModoDemo] = useState(false);
   const [demoDisponivel, setDemoDisponivel] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   /** Token recusado pela API: limpa só este navegador. */
   const esquecer = useCallback(async () => {
@@ -48,10 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const novo = await api<Me>("/v1/me");
       setModoDemo((await demoAuth.getToken()) !== null);
       setMe(novo);
-    } catch {
+      setAviso(null);
+    } catch (e) {
+      if (e instanceof ApiError && e.codigo === "conta_excluida") {
+        await esquecer();
+        setAviso(e.message);
+      }
       setMe(null);
     }
-  }, []);
+  }, [esquecer]);
 
   useEffect(() => {
     recarregar().finally(() => setCarregando(false));
@@ -82,9 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const valor = useMemo(
     () => ({
       me, carregando, modoDemo, demoDisponivel, entrar: oidcAuth.entrar, criarConta: oidcAuth.criarConta,
-      concluirLogin, entrarComo, sair, recarregar,
+      concluirLogin, entrarComo, sair, recarregar, aviso,
     }),
-    [me, carregando, modoDemo, demoDisponivel, concluirLogin, entrarComo, sair, recarregar],
+    [me, carregando, modoDemo, demoDisponivel, concluirLogin, entrarComo, sair, recarregar, aviso],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

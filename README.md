@@ -9,6 +9,7 @@ Acompanhamento do MVP: `docs/acompanhamento-mvp.html`
 - `api/`: Quarkus 3.35 (Java 21), Postgres, Flyway e JDBC puro (sem JPA)
 - `web/`: React + Vite + TypeScript
 - `infra/`: docker-compose do ambiente local e definição do elifee no Casdoor
+- `/admin` na web: administração do sistema (permissão SYSTEM_ADMIN, dada por `deploy/admin.sh`); em dev, entre como "Sofia"
 - `deploy/`: publicação no home lab; passo a passo em [DEPLOY.md](DEPLOY.md)
 
 ## Rodando local
@@ -113,10 +114,17 @@ Horários são guardados no horário local do salão (`salao.fuso`, padrão `Ame
 O bucket de produção é criado fora do app (`elife.fotos.criar-bucket` fica `false` fora de dev e teste):
 
 1. Bucket privado `elife-fotos` (bloqueio de acesso público ligado).
-2. CORS liberando `PUT`, `GET` e `HEAD` só para o domínio da web.
-3. Usuário IAM só com `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, `s3:ListBucket` nesse bucket.
+2. Usuário IAM só com `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, `s3:ListBucket` nesse bucket.
 
 Variáveis da API: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ELIFE_FOTOS_BUCKET` e, se o endpoint for outro (MinIO, R2), `QUARKUS_S3_ENDPOINT_OVERRIDE` e `AWS_S3_PRESIGN_ENDPOINT`.
+
+## Segurança
+
+- **Swagger:** só em dev e test. Em produção `/q/openapi` e `/q/swagger-ui` não existem.
+- **CORS:** só a origem de `ELIFE_WEB_URL`.
+- **Limite de chamadas** nas rotas sem login, por IP (`@Limite`): 10 agendamentos e 60 conferências de cupom a cada 10 min; 180 leituras por minuto. O IP vem do cabeçalho `CF-Connecting-IP`; fora da Cloudflare, ajuste `ELIFE_CABECALHO_IP`. A contagem fica na memória de cada instância.
+- **Telefone não é prova de identidade:** cartão fidelidade e prêmio só aparecem para a conta ligada à ficha, e "Meus agendamentos" mostra só o que a conta marcou.
+- **CSP** em `web/nginx.conf`: um novo serviço externo (script, fonte, imagem) precisa entrar lá, senão o navegador bloqueia.
 
 ## Testes
 

@@ -19,6 +19,9 @@ public interface SalaoRepositoryInterface {
 
     SalaoEntity atualizarRegras(UUID id, int antecedenciaMinHoras, int antecedenciaMaxDias);
 
+    /** Grava capa e plano de fundo. */
+    SalaoEntity atualizarAparencia(SalaoEntity salao);
+
     SalaoEntity buscarPorSlug(String slug);
 
     boolean demoExiste();

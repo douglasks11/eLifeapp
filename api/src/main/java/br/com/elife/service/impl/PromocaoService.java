@@ -107,11 +107,12 @@ public class PromocaoService implements PromocaoServiceInterface {
         SalaoEntity s = saloes.buscarPorId(eu.getSalaoId());
         ServicoEntity sv = servicos.buscar(r.servicoId(), s.getId());
         if (sv == null) throw new NaoEncontradoException("Serviço não encontrado.");
-        return aplicar(s, r.codigo(), sv, r.inicio(), r.clienteId()).resposta();
+        return aplicar(s, r.codigo(), sv, r.inicio(), r.clienteId(), r.clienteId() == null ? List.of() : List.of(r.clienteId())).resposta();
     }
 
     @Override
-    public Aplicacao aplicar(SalaoEntity s, String codigoInformado, ServicoEntity sv, LocalDateTime inicio, UUID clienteId) {
+    public Aplicacao aplicar(SalaoEntity s, String codigoInformado, ServicoEntity sv, LocalDateTime inicio, UUID dono,
+                             Collection<UUID> fichas) {
         String codigo = normalizar(codigoInformado);
         CupomEntity c = codigo.isEmpty() ? null : promocoes.buscarPorCodigo(s.getId(), codigo);
         if (c == null || !Boolean.TRUE.equals(c.getAtivo())) throw invalido("Cupom não encontrado. Confira o código.");
@@ -119,8 +120,8 @@ public class PromocaoService implements PromocaoServiceInterface {
         LocalDate hoje = AgendaCore.agora(s).toLocalDate();
         LocalDate dia = inicio.toLocalDate();
 
-        if (CupomEntity.FIDELIDADE.equals(c.getOrigem()) && (clienteId == null || !clienteId.equals(c.getClienteId()))) {
-            throw invalido("Esse cupom é pessoal: vale só para quem ganhou no cartão fidelidade.");
+        if (CupomEntity.FIDELIDADE.equals(c.getOrigem()) && (dono == null || !dono.equals(c.getClienteId()))) {
+            throw invalido("Esse cupom é pessoal: entre na conta de quem ganhou ou peça ao salão para aplicar.");
         }
         if (c.getValidoAte() != null && (c.getValidoAte().isBefore(hoje) || c.getValidoAte().isBefore(dia))) {
             throw invalido("Esse cupom vale para horários até " + br(c.getValidoAte()) + ".");
@@ -140,13 +141,12 @@ public class PromocaoService implements PromocaoServiceInterface {
         if (c.getMinimoCentavos() != null && preco < c.getMinimoCentavos()) {
             throw invalido("Esse cupom vale para serviços a partir de " + reais(c.getMinimoCentavos()) + ".");
         }
-        if (clienteId != null) {
-            if (Boolean.TRUE.equals(c.getSoPrimeiraVisita()) && promocoes.clienteJaVeio(clienteId)) {
-                throw invalido("Esse cupom é só para a primeira visita.");
-            }
-            if (c.getLimitePorCliente() != null && promocoes.usosDoCliente(c.getId(), clienteId) >= c.getLimitePorCliente()) {
-                throw invalido("Você já usou esse cupom o máximo de vezes permitido.");
-            }
+        if (Boolean.TRUE.equals(c.getSoPrimeiraVisita()) && fichas.stream().anyMatch(promocoes::clienteJaVeio)) {
+            throw invalido("Esse cupom é só para a primeira visita.");
+        }
+        if (c.getLimitePorCliente() != null
+                && fichas.stream().mapToLong(f -> promocoes.usosDoCliente(c.getId(), f)).sum() >= c.getLimitePorCliente()) {
+            throw invalido("Você já usou esse cupom o máximo de vezes permitido.");
         }
         int desconto = c.descontoSobre(preco);
         return new Aplicacao(c.getId(), c.getCodigo(), c.getDescricao(), preco, desconto, preco - desconto);

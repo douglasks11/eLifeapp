@@ -8,7 +8,7 @@ import { deIso, diaPorExtenso, diaSemanaIso, hoje, horaDe, minutosDe, minutosHor
 import { iniciais, reais } from "../components/ui";
 import Icone from "../components/Icone";
 import PrimeirosPassos from "../components/PrimeirosPassos";
-import { compartilharLink } from "../components/compartilhar";
+import { compartilharLink, linkAgendaAberta, marcarCompartilhado } from "../components/compartilhar";
 import { useLargo } from "../components/useLargo";
 
 const ATIVOS: StatusAgendamento[] = ["AGENDADO", "CONFIRMADO"];
@@ -113,6 +113,11 @@ export default function Inicio() {
           </button>
         </div>
       </header>
+
+      <a className="btn zap" data-tour="agenda-aberta" href={linkAgendaAberta(s.nome, link)} target="_blank" rel="noreferrer"
+         onClick={() => marcarCompartilhado(s.id)}>
+        <Icone nome="whatsapp" tamanho={20} />Postar "agenda aberta" no WhatsApp
+      </a>
 
       {erro && <p className="erro" role="alert">{erro}</p>}
 

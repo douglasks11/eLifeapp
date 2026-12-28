@@ -18,7 +18,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -72,7 +74,8 @@ public class PublicoService implements PublicoServiceInterface {
                 .toList();
         return new SalaoPublicoResponse(s.getNome(), s.getSlug(), s.getPublico(), s.getTelefone(), s.getEndereco(),
                 s.getCidade(), s.getUf(), s.getAntecedenciaMinHoras(), s.getAntecedenciaMaxDias(), profissionais,
-                fidelidadePublica(s.getId()));
+                fidelidadePublica(s.getId()), fotos.urlLeitura(s.getCapaKey()), s.getFundo(),
+                SalaoEntity.FUNDO_FOTO.equals(s.getFundo()) ? fotos.urlLeitura(s.getFundoKey()) : null);
     }
 
     @Override
@@ -114,9 +117,10 @@ public class PublicoService implements PublicoServiceInterface {
                     "Esse horário acabou de ficar indisponível. Escolha outro, por favor.");
         }
         // O cupom é conferido antes de cadastrar o cliente: um cupom inválido não deixa cadastro pela metade.
+        Fichas fichas = fichas(s.getId(), r.telefone(), usuarioSub);
         PromocaoServiceInterface.Aplicacao cupom = temCupom(r.cupom())
-                ? promocoes.aplicar(s, r.cupom(), sv, inicio, clienteExistente(s.getId(), r.telefone(), usuarioSub)) : null;
-        ClienteEntity cliente = resolverCliente(s.getId(), r, usuarioSub, email);
+                ? promocoes.aplicar(s, r.cupom(), sv, inicio, fichas.dono(), fichas.ids()) : null;
+        ClienteEntity cliente = resolverCliente(s.getId(), r, fichas, usuarioSub, email);
         UUID id = core.gravar(AgendamentoEntity.builder()
                 .salaoId(s.getId()).membroId(sv.getMembroId()).clienteId(cliente.getId())
                 .servicoId(sv.getId()).servicoNome(sv.getNome())
@@ -129,13 +133,13 @@ public class PublicoService implements PublicoServiceInterface {
                 .build());
         log.info("[PUBLICO_SVC] Agendamento pelo link salao={} id={} inicio={} cupom={}", s.getSlug(), id, inicio,
                 cupom == null ? "-" : cupom.codigo());
-        return respostaComCartao(agendamentos.buscar(id, s.getId()), s);
+        return respostaComCartao(agendamentos.buscar(id, s.getId()), s, usuarioSub);
     }
 
     @Override
-    public AgendamentoPublicoResponse verPorToken(String token) {
+    public AgendamentoPublicoResponse verPorToken(String token, String usuarioSub) {
         AgendamentoEntity a = porTokenOuErro(token);
-        return respostaComCartao(a, saloes.buscarPorId(a.getSalaoId()));
+        return respostaComCartao(a, saloes.buscarPorId(a.getSalaoId()), usuarioSub);
     }
 
     @Override
@@ -161,10 +165,9 @@ public class PublicoService implements PublicoServiceInterface {
                 .map(a -> resposta(a, saloes.buscarPorId(a.getSalaoId()))).toList();
     }
 
-    private ClienteEntity resolverCliente(UUID salaoId, AgendamentoPublicoRequest r, String usuarioSub, String email) {
+    private ClienteEntity resolverCliente(UUID salaoId, AgendamentoPublicoRequest r, Fichas fichas, String usuarioSub, String email) {
         boolean aceita = Boolean.TRUE.equals(r.aceitaMensagens());
-        ClienteEntity c = usuarioSub == null ? null : clientes.buscarPorUsuario(salaoId, usuarioSub);
-        if (c == null) c = clientes.buscarPorTelefone(salaoId, r.telefone());
+        ClienteEntity c = fichas.usar();
         if (c == null) {
             return clientes.inserir(ClienteEntity.builder().salaoId(salaoId).nome(r.nome().trim())
                     .telefone(r.telefone().trim()).email(email).usuarioSub(usuarioSub).aceitaMensagens(aceita).build());
@@ -183,8 +186,11 @@ public class PublicoService implements PublicoServiceInterface {
                 a.getDescontoCentavos() == null ? 0 : a.getDescontoCentavos(), a.getCupomCodigo(), null);
     }
 
-    private AgendamentoPublicoResponse respostaComCartao(AgendamentoEntity a, SalaoEntity s) {
+    /** O cartão traz os códigos dos prêmios: só aparece para a conta ligada à ficha. */
+    private AgendamentoPublicoResponse respostaComCartao(AgendamentoEntity a, SalaoEntity s, String usuarioSub) {
         AgendamentoPublicoResponse r = resposta(a, s);
+        ClienteEntity minha = usuarioSub == null ? null : clientes.buscarPorUsuario(s.getId(), usuarioSub);
+        if (minha == null || !minha.getId().equals(a.getClienteId())) return r;
         FidelidadeClienteResponse cartao = promocoes.cartao(s.getId(), a.getClienteId());
         return cartao == null ? r : new AgendamentoPublicoResponse(r.token(), r.salaoNome(), r.salaoSlug(), r.salaoTelefone(),
                 r.servicoNome(), r.profissionalNome(), r.precoCentavos(), r.inicio(), r.fim(), r.status(), r.podeCancelar(),
@@ -195,13 +201,30 @@ public class PublicoService implements PublicoServiceInterface {
     public CupomAplicadoResponse validarCupom(String slug, ValidarCupomRequest r, String usuarioSub) {
         SalaoEntity s = salaoOuErro(slug);
         ServicoEntity sv = servicoPublico(s, r.servicoId());
-        return promocoes.aplicar(s, r.codigo(), sv, r.inicio(), clienteExistente(s.getId(), r.telefone(), usuarioSub)).resposta();
+        Fichas fichas = fichas(s.getId(), r.telefone(), usuarioSub);
+        return promocoes.aplicar(s, r.codigo(), sv, r.inicio(), fichas.dono(), fichas.ids()).resposta();
     }
 
-    private UUID clienteExistente(UUID salaoId, String telefone, String usuarioSub) {
-        ClienteEntity c = usuarioSub == null ? null : clientes.buscarPorUsuario(salaoId, usuarioSub);
-        if (c == null && telefone != null && !telefone.isBlank()) c = clientes.buscarPorTelefone(salaoId, telefone.trim());
-        return c == null ? null : c.getId();
+    /**
+     * Fichas de quem está agendando. O telefone digitado não prova quem é a pessoa, então ele nunca leva
+     * à ficha ligada à conta de outro.
+     *
+     * @param dono ficha ligada à conta logada: a única que pode gastar prêmio e ver o cartão (null se não houver)
+     * @param usar ficha que recebe o agendamento (null = cadastrar uma nova)
+     * @param ids  todas as fichas da pessoa ou do telefone, para os limites de uso dos cupons
+     */
+    private record Fichas(UUID dono, ClienteEntity usar, Set<UUID> ids) {
+    }
+
+    private Fichas fichas(UUID salaoId, String telefone, String usuarioSub) {
+        ClienteEntity minha = usuarioSub == null ? null : clientes.buscarPorUsuario(salaoId, usuarioSub);
+        List<ClienteEntity> doTelefone = clientes.listarPorTelefone(salaoId, telefone);
+        Set<UUID> ids = new HashSet<>();
+        if (minha != null) ids.add(minha.getId());
+        doTelefone.forEach(c -> ids.add(c.getId()));
+        ClienteEntity usar = minha != null ? minha
+                : doTelefone.stream().filter(c -> c.getUsuarioSub() == null).findFirst().orElse(null);
+        return new Fichas(minha == null ? null : minha.getId(), usar, ids);
     }
 
     private static boolean temCupom(String codigo) {

@@ -17,8 +17,6 @@ quarkus:
     locations: db
   smallrye-openapi:
     info-title: elifee API
-  swagger-ui:
-    always-include: true
   s3:
     # Path-style (http://endpoint/bucket/key): obrigatório no LocalStack, funciona também na AWS.
     path-style-access: true
@@ -76,18 +74,21 @@ elife:
     profissionais-por-salao: 2
   convite:
     validade-dias: 7
+  # Chamadas por visitante nas rotas sem login (os números ficam nas anotações @Limite).
+  limite:
+    ativo: true
+    cabecalho-ip: ${ELIFE_CABECALHO_IP:CF-Connecting-IP}
   demo:
     # Só liga nos perfis dev e test. Em produção fica desligado.
     enabled: false
   fotos:
-    # Bucket privado: leitura e envio só por URL pré-assinada.
+    # Bucket privado: o envio passa pela API e a leitura é por URL pré-assinada.
     bucket: ${ELIFE_FOTOS_BUCKET:elife-fotos}
     # Endpoint que o NAVEGADOR enxerga para as URLs pré-assinadas. Vazio = o mesmo do back (ou AWS).
     presign-endpoint: ${AWS_S3_PRESIGN_ENDPOINT:}
-    upload-minutos: 10
     leitura-minutos: 120
     tamanho-max-bytes: 5242880
-    # Cria o bucket e o CORS ao subir (só no LocalStack: dev e test). Em produção o bucket é criado fora do app.
+    # Cria o bucket ao subir (só no LocalStack: dev e test). Em produção o bucket é criado fora do app.
     criar-bucket: false
 
 "%dev":
@@ -107,6 +108,9 @@ elife:
 
 "%prod":
   quarkus:
+    # Sem /q/openapi em produção. O Swagger UI só é incluído em dev e test.
+    smallrye-openapi:
+      enabled: false
     oidc:
       client-id: ${CASDOOR_CLIENT_ID:elifee-prod}
       token:
@@ -132,6 +136,9 @@ elife:
         enabled: true
         buckets: elife-fotos
   elife:
+    # As suítes chamam tudo do mesmo IP; quem testa o limite é LimiteRequisicoesTest.
+    limite:
+      ativo: false
     demo:
       enabled: true
     fotos:

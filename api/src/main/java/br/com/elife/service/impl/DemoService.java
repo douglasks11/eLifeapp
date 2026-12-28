@@ -50,6 +50,8 @@ public class DemoService implements DemoServiceInterface {
                     "Cabeleireira: vê a própria agenda e os próprios serviços."),
             new Persona("cliente", "demo-cliente", "Ana Ribeiro", "ana@exemplo.com", null,
                     "Cliente do salão: agenda pelo link público."),
+            new Persona("admin", "demo-admin", "Sofia Prado", "sofia@exemplo.com", null,
+                    "SYSTEM_ADMIN: números e manutenção do sistema inteiro."),
             new Persona("novo", null, "Nova conta demo", null, null,
                     "Conta zerada, para testar o cadastro de um salão do zero.")
     );
@@ -76,7 +78,9 @@ public class DemoService implements DemoServiceInterface {
     }
 
     void aoIniciar(@Observes StartupEvent ev) {
-        if (habilitado && !saloes.demoExiste()) {
+        if (!habilitado) return;
+        jdbc.inTransaction(this::garantirAdminDemo);
+        if (!saloes.demoExiste()) {
             UUID id = jdbc.inTransaction(this::semear);
             promocoes.verificarTodos(id);
             log.info("[DEMO_SVC] Salão demo criado");
@@ -134,7 +138,14 @@ public class DemoService implements DemoServiceInterface {
             "prof1", "Barbeiro. Degradê, barba desenhada e pigmentação.",
             "prof2", "Cortes femininos, progressiva e manicure. Atende também aos sábados de manhã.");
 
+    /** Só roda com o modo demo ligado; em produção essa conta não existe. */
+    private int garantirAdminDemo(Connection c) {
+        return jdbc.updateOn(c, br.com.elife.constants.Querys.QUERY_DEMO_ADMIN, new Object[]{"demo-admin", "Sofia Prado", "sofia@exemplo.com"});
+    }
+
     private UUID semear(Connection c) {
+        jdbc.updateOn(c, br.com.elife.constants.Querys.QUERY_DEMO_CONTAS_DELETE, new Object[]{});
+        garantirAdminDemo(c);
         SalaoEntity salao = saloes.inserir(c, SalaoEntity.builder()
                 .nome("Studio Demo elifee").slug("studio-demo")
                 .publico("UNISSEX").telefone("(11) 4000-0000").endereco("Rua das Flores, 100")
@@ -145,6 +156,7 @@ public class DemoService implements DemoServiceInterface {
             MembroEntity m = membros.inserir(c, MembroEntity.builder()
                     .salaoId(salao.getId()).usuarioSub(p.sub()).nome(p.nome()).email(p.email())
                     .papel(p.papel()).atende(true).build());
+            jdbc.queryOneOn(c, br.com.elife.constants.Querys.QUERY_USUARIO_REGISTRAR_ACESSO, new Object[]{p.sub(), p.nome(), p.email()}, rs -> 1);
             ids.put(p.chave(), m.getId());
             jdbc.updateOn(c, br.com.elife.constants.Querys.QUERY_MEMBRO_UPDATE_BIO, new Object[]{BIOS.get(p.chave()), m.getId()});
         }

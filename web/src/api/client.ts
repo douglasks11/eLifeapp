@@ -15,18 +15,20 @@ export function configurarAuth(provider: () => Promise<string | null>, unauthori
   onUnauthorized = unauthorized;
 }
 
+/** body Blob (foto) vai como está; o resto vai em JSON. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = {};
   const token = await tokenProvider();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  const arquivo = init.body instanceof Blob ? init.body : null;
+  if (init.body !== undefined) headers["Content-Type"] = arquivo ? arquivo.type : "application/json";
 
   let res: Response;
   try {
     res = await fetch(BASE + path, {
       method: init.method ?? "GET",
       headers,
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      body: arquivo ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
     });
   } catch {
     throw new ApiError(0, "sem_conexao", "Não foi possível falar com a API. Ela está rodando?");

@@ -30,9 +30,11 @@ function roteiro(master: boolean): Passo[] {
     master && { rota: "/promocoes", alvo: ["[data-tour=promo-abas]"], titulo: "Promoções",
       texto: "Crie cupons de desconto do seu jeito (primeira visita, dias calmos, datas especiais) e ligue o cartão fidelidade: a cada N visitas o cliente ganha um prêmio sozinho." },
     master && { rota: "/salao", alvo: [".pagina h1"], titulo: "Salão",
-      texto: "Nome, endereço e as regras do link: com quanta antecedência o cliente pode marcar e até quando pode cancelar." },
+      texto: "Nome e endereço. Em \"Aparência\", coloque uma capa e escolha o plano de fundo da página em que o cliente agenda." },
     { rota: "/", alvo: ["[data-tour=compartilhar]"], titulo: "Seu link de agendamento",
       texto: "Coloque na bio do Instagram e mande no WhatsApp. O cliente marca sozinho, 24 horas por dia." },
+    { rota: "/", alvo: ["[data-tour=agenda-aberta]"], titulo: "Agenda aberta no status",
+      texto: "Um toque abre o WhatsApp com a mensagem e o link prontos. Escolha \"Meu status\" ou uma conversa." },
     { rota: "/", alvo: ["[data-tour=nav-mais-cel]", ".nav-guia"], titulo: "Pronto!",
       texto: "Quando quiser rever, o guia fica aqui. Bom trabalho!" },
   ];

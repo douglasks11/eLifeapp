@@ -60,6 +60,12 @@ public class SalaoRepository implements SalaoRepositoryInterface {
     }
 
     @Override
+    public SalaoEntity atualizarAparencia(SalaoEntity s) {
+        return jdbc.queryOne(QUERY_SALAO_UPDATE_APARENCIA, new Object[]{
+                s.getCapaKey(), s.getFundo(), s.getFundoKey(), s.getId()}, SalaoRepository::toEntity);
+    }
+
+    @Override
     public SalaoEntity buscarPorSlug(String slug) {
         return jdbc.queryOne(QUERY_SALAO_POR_SLUG, new Object[]{slug}, SalaoRepository::toEntity);
     }
@@ -88,6 +94,9 @@ public class SalaoRepository implements SalaoRepositoryInterface {
                 .fuso(rs.getString("fuso"))
                 .antecedenciaMinHoras(rs.getInt("antecedencia_min_horas"))
                 .antecedenciaMaxDias(rs.getInt("antecedencia_max_dias"))
+                .capaKey(rs.getString("capa_key"))
+                .fundo(rs.getString("fundo"))
+                .fundoKey(rs.getString("fundo_key"))
                 .criadoEm(rs.getObject("criado_em", OffsetDateTime.class))
                 .atualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class))
                 .build();

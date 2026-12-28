@@ -90,12 +90,11 @@ public class MembroController {
 
     @PUT
     @Path("/foto")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({br.com.elife.storage.FotoStorage.JPEG, br.com.elife.storage.FotoStorage.PNG, br.com.elife.storage.FotoStorage.WEBP})
     @RunOnVirtualThread
-    @Operation(summary = "Confirma a foto do profissional já enviada ao S3")
-    public br.com.elife.dto.response.FotoResponse definirFoto(@PathParam("membroId") java.util.UUID membroId,
-                                                              @jakarta.validation.Valid br.com.elife.dto.request.FotoRequest request) {
-        return perfil.definirFotoMembro(usuario.sub(), membroId, request.key());
+    @Operation(summary = "Envia a foto do profissional")
+    public br.com.elife.dto.response.FotoResponse definirFoto(@PathParam("membroId") java.util.UUID membroId, byte[] imagem) {
+        return perfil.definirFotoMembro(usuario.sub(), membroId, imagem);
     }
 
     @DELETE

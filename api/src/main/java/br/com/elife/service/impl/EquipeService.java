@@ -35,6 +35,8 @@ import java.util.UUID;
 public class EquipeService implements EquipeServiceInterface {
 
     @jakarta.inject.Inject
+    br.com.elife.repository.UsuarioRepositoryInterface usuarios;
+    @jakarta.inject.Inject
     br.com.elife.storage.FotoStorage fotos;
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -152,6 +154,7 @@ public class EquipeService implements EquipeServiceInterface {
 
     @Override
     public void aceitarConvite(String sub, String nome, String email, String token) {
+        usuarios.registrarAcesso(sub, nome, email); // conta excluída não entra em equipe
         jdbc.inTransaction(c -> {
             ConviteEntity cv = convites.travarPorToken(c, token);
             if (cv == null) {

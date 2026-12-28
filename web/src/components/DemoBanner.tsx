@@ -9,6 +9,7 @@ const TROCA = [
   ["prof1", "Profissional (Rafael)"],
   ["prof2", "Profissional (Juliana)"],
   ["cliente", "Cliente (Ana)"],
+  ["admin", "Administração (Sofia)"],
   ["novo", "Nova conta"],
 ];
 
@@ -24,7 +25,7 @@ export default function DemoBanner() {
     setOcupado(true);
     try {
       await entrarComo(persona);
-      nav("/");
+      nav(persona === "admin" ? "/admin" : "/");
     } finally {
       setOcupado(false);
     }

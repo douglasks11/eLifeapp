@@ -140,11 +140,12 @@ class FluxoPromocaoTest {
         given().auth().oauth2(master).contentType(ContentType.JSON).body(prog).put("/v1/salao/fidelidade").then()
                 .statusCode(200).body("nome", is("Clube da Juliana"));
 
-        // Nova cliente: 1ª visita concluída = 1 carimbo; 2ª = prêmio.
-        String t1 = given().contentType(ContentType.JSON).body(Map.of("servicoId", manicure, "inicio", segunda + "T09:00",
+        // Nova cliente com conta: 1ª visita concluída = 1 carimbo; 2ª = prêmio.
+        String conta = TokensCasdoor.acesso("u-paula", "Paula Reis", "paula@exemplo.com");
+        String t1 = given().auth().oauth2(conta).contentType(ContentType.JSON).body(Map.of("servicoId", manicure, "inicio", segunda + "T09:00",
                 "nome", "Paula Reis", "telefone", "(11) 97777-1234")).post(SLUG + "/agendamentos").then().statusCode(201)
                 .body("cartao.carimbos", is(0)).body("cartao.visitas", is(2)).extract().path("token");
-        String t2 = given().contentType(ContentType.JSON).body(Map.of("servicoId", manicure, "inicio", segunda + "T10:00",
+        String t2 = given().auth().oauth2(conta).contentType(ContentType.JSON).body(Map.of("servicoId", manicure, "inicio", segunda + "T10:00",
                 "nome", "Paula Reis", "telefone", "(11) 97777-1234")).post(SLUG + "/agendamentos").then().statusCode(201)
                 .extract().path("token");
         String paula = idCliente("Paula Reis");
@@ -152,13 +153,28 @@ class FluxoPromocaoTest {
                 .then().extract().path("agendamentos.findAll { it.clienteNome == 'Paula Reis' }");
         given().auth().oauth2(master).contentType(ContentType.JSON).body(Map.of("status", "CONCLUIDO"))
                 .patch("/v1/salao/agendamentos/" + ags.get(0).get("id") + "/status").then().statusCode(200);
-        given().get("/v1/publico/agendamentos/" + t1).then().body("cartao.carimbos", is(1)).body("cartao.premios.size()", is(0));
+        given().auth().oauth2(conta).get("/v1/publico/agendamentos/" + t1).then().body("cartao.carimbos", is(1)).body("cartao.premios.size()", is(0));
         given().auth().oauth2(master).contentType(ContentType.JSON).body(Map.of("status", "CONCLUIDO"))
                 .patch("/v1/salao/agendamentos/" + ags.get(1).get("id") + "/status").then().statusCode(200);
         given().auth().oauth2(master).get("/v1/salao/crm/clientes/" + paula + "/fidelidade").then()
                 .body("carimbos", is(0)).body("premios.size()", is(1)).body("premios[0].valor", is(1500))
                 .body("premios[0].usado", is(false));
-        given().get("/v1/publico/agendamentos/" + t2).then().body("cartao.premios[0].codigo", startsWith("FIEL-"));
+        String premio = given().auth().oauth2(conta).get("/v1/publico/agendamentos/" + t2).then()
+                .body("cartao.premios[0].codigo", startsWith("FIEL-")).extract().path("cartao.premios[0].codigo");
+
+        // O telefone não prova quem é: sem a conta dela, nem cartão nem prêmio, mesmo com o link ou o código.
+        String estranho = TokensCasdoor.acesso("u-estranho", "Estranho", "estranho@exemplo.com");
+        given().get("/v1/publico/agendamentos/" + t2).then().statusCode(200).body("cartao", nullValue());
+        given().auth().oauth2(estranho).get("/v1/publico/agendamentos/" + t2).then().statusCode(200).body("cartao", nullValue());
+        given().contentType(ContentType.JSON).body(validar(premio, "(11) 97777-1234")).post(SLUG + "/cupom").then()
+                .statusCode(422).body("mensagem", containsString("pessoal"));
+        given().auth().oauth2(estranho).contentType(ContentType.JSON).body(validar(premio, "(11) 97777-1234")).post(SLUG + "/cupom").then()
+                .statusCode(422).body("mensagem", containsString("pessoal"));
+        given().contentType(ContentType.JSON).body(Map.of("servicoId", manicure, "inicio", segunda + "T11:00",
+                "nome", "Estranho", "telefone", "(11) 90000-0012")).post(SLUG + "/agendamentos").then().statusCode(201)
+                .body("cartao", nullValue());
+        given().auth().oauth2(conta).contentType(ContentType.JSON).body(validar(premio, "(11) 97777-1234")).post(SLUG + "/cupom").then()
+                .statusCode(200).body("descontoCentavos", is(1500));
 
         // Desligado: some da página pública.
         Map<String, Object> off = new HashMap<>(prog);

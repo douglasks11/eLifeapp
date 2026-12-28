@@ -11,7 +11,7 @@ public final class Querys {
     // =================================================================
     private static final String SALAO_COLS =
             "id, nome, slug, publico, telefone, endereco, cidade, uf, demo, fuso, antecedencia_min_horas, " +
-            "antecedencia_max_dias, criado_em, atualizado_em";
+            "antecedencia_max_dias, capa_key, fundo, fundo_key, criado_em, atualizado_em";
 
     public static final String QUERY_SALAO_POR_ID =
             "SELECT " + SALAO_COLS + " FROM salao WHERE id = ?";
@@ -33,6 +33,9 @@ public final class Querys {
     public static final String QUERY_SALAO_UPDATE_REGRAS =
             "UPDATE salao SET antecedencia_min_horas = ?, antecedencia_max_dias = ?, atualizado_em = NOW() " +
             "WHERE id = ? RETURNING " + SALAO_COLS;
+
+    public static final String QUERY_SALAO_UPDATE_APARENCIA =
+            "UPDATE salao SET capa_key = ?, fundo = ?, fundo_key = ?, atualizado_em = NOW() WHERE id = ? RETURNING " + SALAO_COLS;
 
     public static final String QUERY_SALAO_POR_SLUG =
             "SELECT " + SALAO_COLS + " FROM salao WHERE slug = ?";
@@ -115,7 +118,7 @@ public final class Querys {
 
     public static final String QUERY_CLIENTE_POR_TELEFONE =
             "SELECT " + CLIENTE_COLS + " FROM cliente WHERE salao_id = ? AND regexp_replace(telefone, '\\D', '', 'g') = ? " +
-            "ORDER BY criado_em LIMIT 1";
+            "ORDER BY criado_em";
 
     public static final String QUERY_CLIENTE_POR_USUARIO =
             "SELECT " + CLIENTE_COLS + " FROM cliente WHERE salao_id = ? AND usuario_sub = ? ORDER BY criado_em LIMIT 1";
@@ -215,9 +218,10 @@ public final class Querys {
             "SELECT " + AGENDAMENTO_COLS + AGENDAMENTO_FROM +
             "WHERE a.salao_id = ? AND a.inicio < ? AND a.fim_ocupado > ? ORDER BY a.inicio";
 
+    /** Só o que a própria conta marcou pelo link: a ficha é achada pelo telefone, que ninguém confere. */
     public static final String QUERY_AGENDAMENTO_DO_USUARIO =
             "SELECT " + AGENDAMENTO_COLS + AGENDAMENTO_FROM +
-            "WHERE c.usuario_sub = ? ORDER BY a.inicio DESC LIMIT 50";
+            "WHERE a.criado_por_sub = ? AND a.origem = 'LINK' ORDER BY a.inicio DESC LIMIT 50";
 
     /** Períodos ocupados (agendamentos ativos) do profissional que cruzam [de, ate). */
     public static final String QUERY_AGENDAMENTO_OCUPADOS_MEMBRO =
@@ -384,4 +388,125 @@ public final class Querys {
             "SELECT COUNT(*) AS emitidos, " +
             "  COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM agendamento a WHERE a.cupom_id = p.cupom_id AND a.status <> 'CANCELADO')) AS usados " +
             "FROM fidelidade_premio p WHERE p.salao_id = ?";
+
+    // =================================================================
+    // Contas (usuario) e administração do sistema
+    // =================================================================
+    /** Não devolve linha se a conta foi excluída. */
+    public static final String QUERY_USUARIO_REGISTRAR_ACESSO =
+            "INSERT INTO usuario (usuario_sub, nome, email, ultimo_acesso) VALUES (?, ?, ?, NOW()) " +
+            "ON CONFLICT (usuario_sub) DO UPDATE SET nome = EXCLUDED.nome, email = EXCLUDED.email, ultimo_acesso = NOW() " +
+            "WHERE usuario.excluido_em IS NULL RETURNING sistema_admin";
+
+    public static final String QUERY_USUARIO_SISTEMA_ADMIN =
+            "SELECT 1 FROM usuario WHERE usuario_sub = ? AND sistema_admin AND excluido_em IS NULL";
+
+    public static final String QUERY_USUARIO_POR_ID_LOCK =
+            "SELECT id, usuario_sub, nome, email, sistema_admin, excluido_em FROM usuario WHERE id = ? FOR UPDATE";
+
+    public static final String QUERY_USUARIO_EXCLUIR =
+            "UPDATE usuario SET nome = NULL, email = NULL, sistema_admin = FALSE, excluido_em = NOW() WHERE id = ?";
+
+    public static final String QUERY_USUARIO_LIBERAR =
+            "DELETE FROM usuario WHERE id = ? AND excluido_em IS NOT NULL";
+
+    /** A ficha continua com o salão; sai só a ligação com a conta e o e-mail que veio dela. */
+    public static final String QUERY_CLIENTE_DESLIGAR_USUARIO =
+            "UPDATE cliente SET email = CASE WHEN lower(email) = lower(?) THEN NULL ELSE email END, usuario_sub = NULL WHERE usuario_sub = ?";
+
+    public static final String QUERY_AGENDAMENTO_DESLIGAR_USUARIO =
+            "UPDATE agendamento SET criado_por_sub = NULL WHERE criado_por_sub = ? AND origem = 'LINK'";
+
+    public static final String QUERY_DEMO_ADMIN =
+            "INSERT INTO usuario (usuario_sub, nome, email, sistema_admin) VALUES (?, ?, ?, TRUE) " +
+            "ON CONFLICT (usuario_sub) DO UPDATE SET nome = EXCLUDED.nome, email = EXCLUDED.email, sistema_admin = TRUE, excluido_em = NULL";
+
+    public static final String QUERY_DEMO_CONTAS_DELETE = "DELETE FROM usuario WHERE usuario_sub LIKE 'demo-%'";
+
+    /** Mesma pessoa em salões diferentes: telefone só com dígitos e sem o 55; sem telefone, a conta; sem conta, a ficha. */
+    private static final String PESSOA =
+            "COALESCE(NULLIF(regexp_replace(regexp_replace(COALESCE(c.telefone, ''), '\\D', '', 'g'), '^55(\\d{10,11})$', '\\1'), ''), " +
+            "c.usuario_sub, c.id::text)";
+
+    private static final String REGIAO =
+            "CASE WHEN s.uf IN ('AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO') THEN 'Norte' " +
+            "WHEN s.uf IN ('AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE') THEN 'Nordeste' " +
+            "WHEN s.uf IN ('DF', 'GO', 'MS', 'MT') THEN 'Centro-Oeste' " +
+            "WHEN s.uf IN ('ES', 'MG', 'RJ', 'SP') THEN 'Sudeste' " +
+            "WHEN s.uf IN ('PR', 'RS', 'SC') THEN 'Sul' ELSE 'Sem estado' END";
+
+    public static final String QUERY_ADMIN_NUMEROS =
+            "WITH pessoas AS (SELECT " + PESSOA + " AS pessoa, COUNT(*) AS fichas, COUNT(DISTINCT c.salao_id) AS saloes FROM cliente c GROUP BY 1), " +
+            "corte AS (SELECT NOW() - INTERVAL '30 days' AS desde), " +
+            "ag AS (SELECT COUNT(a.id) AS total, COUNT(*) FILTER (WHERE a.criado_em >= x.desde) AS recentes, " +
+            "  COUNT(*) FILTER (WHERE a.criado_em >= x.desde AND a.origem = 'LINK') AS pelo_link, " +
+            "  COUNT(DISTINCT a.salao_id) FILTER (WHERE a.criado_em >= x.desde) AS saloes_ativos, " +
+            "  COUNT(*) FILTER (WHERE a.status = 'FALTOU' AND a.inicio >= x.desde::timestamp) AS faltas, " +
+            "  COALESCE(SUM(a.preco_centavos) FILTER (WHERE a.status = 'CONCLUIDO' AND a.inicio >= x.desde::timestamp), 0) AS valor " +
+            "  FROM corte x LEFT JOIN agendamento a ON a.status <> 'CANCELADO') " +
+            "SELECT (SELECT COUNT(*) FROM salao) AS saloes, (SELECT COUNT(*) FROM salao, corte WHERE criado_em >= desde) AS saloes_30d, " +
+            "  (SELECT COUNT(*) FROM pessoas) AS clientes, (SELECT COALESCE(SUM(fichas), 0) FROM pessoas) AS cadastros, " +
+            "  (SELECT COUNT(*) FROM pessoas WHERE pessoas.saloes > 1) AS mais_de_um, " +
+            "  (SELECT COUNT(*) FROM usuario WHERE excluido_em IS NULL) AS contas, " +
+            "  (SELECT COUNT(*) FROM usuario, corte WHERE excluido_em IS NULL AND criado_em >= desde) AS contas_30d, " +
+            "  (SELECT COUNT(*) FROM membro WHERE atende) AS profissionais, " +
+            "  ag.saloes_ativos, ag.total AS agendamentos, " +
+            "  ag.recentes AS agendamentos_30d, ag.pelo_link AS pelo_link_30d, ag.faltas AS faltas_30d, ag.valor AS valor_30d FROM ag";
+
+    public static final String QUERY_ADMIN_ESTADOS =
+            "SELECT " + REGIAO + " AS regiao, s.uf, COUNT(DISTINCT s.id) AS saloes, COUNT(DISTINCT CASE WHEN c.id IS NOT NULL THEN " + PESSOA + " END) AS clientes " +
+            "FROM salao s LEFT JOIN cliente c ON c.salao_id = s.id GROUP BY 1, 2 ORDER BY saloes DESC, s.uf";
+
+    /** Últimos 12 meses, com os meses sem movimento zerados. */
+    public static final String QUERY_ADMIN_MESES =
+            "SELECT to_char(m, 'YYYY-MM') AS mes, " +
+            "  (SELECT COUNT(*) FROM agendamento a WHERE a.status <> 'CANCELADO' AND a.criado_em >= m AND a.criado_em < m + INTERVAL '1 month') AS agendamentos, " +
+            "  (SELECT COUNT(*) FROM salao s WHERE s.criado_em >= m AND s.criado_em < m + INTERVAL '1 month') AS saloes, " +
+            "  (SELECT COUNT(*) FROM usuario u WHERE u.excluido_em IS NULL AND u.criado_em >= m AND u.criado_em < m + INTERVAL '1 month') AS contas " +
+            "FROM generate_series(date_trunc('month', NOW()) - INTERVAL '11 months', date_trunc('month', NOW()), INTERVAL '1 month') m ORDER BY m";
+
+    private static final String ADMIN_SALAO_SELECT =
+            "SELECT s.id, s.nome, s.slug, s.telefone, s.cidade, s.uf, s.criado_em, d.nome AS master_nome, d.email AS master_email, " +
+            "  (SELECT COUNT(*) FROM membro m WHERE m.salao_id = s.id AND m.atende) AS profissionais, " +
+            "  (SELECT COUNT(*) FROM cliente c WHERE c.salao_id = s.id) AS clientes, " +
+            "  (SELECT COUNT(*) FROM agendamento a WHERE a.salao_id = s.id AND a.status <> 'CANCELADO' AND a.criado_em >= NOW() - INTERVAL '30 days') AS agendamentos_30d, " +
+            "  (SELECT MAX(a.inicio) FROM agendamento a WHERE a.salao_id = s.id AND a.status <> 'CANCELADO') AS ultimo, " +
+            "  COUNT(*) OVER () AS total " +
+            "FROM salao s LEFT JOIN membro d ON d.salao_id = s.id AND d.papel = 'MASTER' ";
+
+    /** Params: busca, regiao, regiao ('' = todas), limite, deslocamento. */
+    public static final String QUERY_ADMIN_SALOES = ADMIN_SALAO_SELECT +
+            "WHERE position(lower(?) IN lower(concat_ws(' ', s.nome, s.slug, s.cidade, s.uf, d.nome, d.email))) > 0 " +
+            "AND (? = '' OR " + REGIAO + " = ?) ORDER BY s.criado_em DESC, s.id LIMIT ? OFFSET ?";
+
+    public static final String QUERY_ADMIN_SALAO = ADMIN_SALAO_SELECT + "WHERE s.id = ?";
+
+    /** Params: salaoId, salaoId (null = todos), busca, dígitos, dígitos, limite, deslocamento. */
+    public static final String QUERY_ADMIN_CLIENTES =
+            "WITH fichas AS (SELECT " + PESSOA + " AS pessoa, c.nome, c.telefone, c.usuario_sub, c.criado_em, c.salao_id, s.nome AS salao_nome, " +
+            "    (SELECT COUNT(*) FROM agendamento a WHERE a.cliente_id = c.id AND a.status = 'CONCLUIDO') AS visitas, " +
+            "    (SELECT MAX(a.inicio) FROM agendamento a WHERE a.cliente_id = c.id AND a.status <> 'CANCELADO') AS ultimo " +
+            "  FROM cliente c JOIN salao s ON s.id = c.salao_id), " +
+            // Um salão pode ter duas fichas da mesma pessoa: soma antes de listar.
+            "por_salao AS (SELECT pessoa, salao_id, salao_nome, SUM(visitas) AS visitas FROM fichas GROUP BY 1, 2, 3), " +
+            "listas AS (SELECT pessoa, jsonb_agg(jsonb_build_object('id', salao_id, 'nome', salao_nome, 'visitas', visitas) ORDER BY visitas DESC, salao_nome) AS saloes, " +
+            "    COUNT(*) AS quantos FROM por_salao GROUP BY pessoa) " +
+            "SELECT (array_agg(f.nome ORDER BY f.criado_em DESC))[1] AS nome, (array_agg(f.telefone ORDER BY f.criado_em DESC))[1] AS telefone, " +
+            "  bool_or(f.usuario_sub IS NOT NULL) AS tem_conta, SUM(f.visitas) AS visitas, MAX(f.ultimo) AS ultimo, l.saloes, COUNT(*) OVER () AS total " +
+            "FROM fichas f JOIN listas l ON l.pessoa = f.pessoa GROUP BY f.pessoa, l.saloes, l.quantos " +
+            "HAVING (CAST(? AS uuid) IS NULL OR bool_or(f.salao_id = CAST(? AS uuid))) " +
+            "AND (position(lower(?) IN lower(string_agg(f.nome, ' '))) > 0 OR (? <> '' AND position(? IN f.pessoa) > 0)) " +
+            "ORDER BY l.quantos DESC, visitas DESC, nome LIMIT ? OFFSET ?";
+
+    /** Params: excluidas, busca, limite, deslocamento. */
+    public static final String QUERY_ADMIN_CONTAS =
+            "SELECT u.id, u.nome, u.email, u.sistema_admin, u.criado_em, u.ultimo_acesso, u.excluido_em, m.papel, m.salao_id, s.nome AS salao_nome, " +
+            "  (SELECT COUNT(DISTINCT c.salao_id) FROM cliente c WHERE c.usuario_sub = u.usuario_sub) AS cadastros, COUNT(*) OVER () AS total " +
+            "FROM usuario u LEFT JOIN membro m ON m.usuario_sub = u.usuario_sub LEFT JOIN salao s ON s.id = m.salao_id " +
+            "WHERE (u.excluido_em IS NOT NULL) = ? AND position(lower(?) IN lower(concat_ws(' ', u.nome, u.email, s.nome))) > 0 " +
+            "ORDER BY COALESCE(u.excluido_em, u.criado_em) DESC, u.id LIMIT ? OFFSET ?";
+
+    public static final String QUERY_ADMIN_SALAO_DELETE = "DELETE FROM salao WHERE id = ?";
+
+    public static final String QUERY_ADMIN_PROFISSIONAL_DELETE = "DELETE FROM membro WHERE id = ? AND papel = 'PROFISSIONAL'";
 }

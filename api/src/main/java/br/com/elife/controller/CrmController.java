@@ -98,11 +98,11 @@ public class CrmController {
 
     @PUT
     @Path("/clientes/{id}/foto")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({br.com.elife.storage.FotoStorage.JPEG, br.com.elife.storage.FotoStorage.PNG, br.com.elife.storage.FotoStorage.WEBP})
     @RunOnVirtualThread
-    @Operation(summary = "Confirma a foto do cliente já enviada ao S3")
-    public br.com.elife.dto.response.FotoResponse definirFoto(@PathParam("id") UUID id, @Valid br.com.elife.dto.request.FotoRequest request) {
-        return perfil.definirFotoCliente(usuario.sub(), id, request.key());
+    @Operation(summary = "Envia a foto do cliente")
+    public br.com.elife.dto.response.FotoResponse definirFoto(@PathParam("id") UUID id, byte[] imagem) {
+        return perfil.definirFotoCliente(usuario.sub(), id, imagem);
     }
 
     @DELETE

@@ -8,12 +8,12 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,18 +22,19 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Fotos num bucket S3 privado. O navegador sobe direto por PUT pré-assinado (tipo e tamanho travados na assinatura)
- * e lê por GET pré-assinado. A API só guarda a chave e confere o objeto antes de aceitar.
+ * Fotos num bucket S3 privado. O navegador envia a imagem para a API, que confere o conteúdo e grava no bucket;
+ * a leitura é por GET pré-assinado. Assim o bucket não precisa de CORS e um erro do S3 fica no log da API.
  */
 @ApplicationScoped
 @Slf4j
 public class FotoStorage {
 
-    /** Só imagem raster. SVG fica de fora de propósito (carrega script). */
-    static final Map<String, String> TIPOS = Map.of("image/jpeg", ".jpg", "image/png", ".png", "image/webp", ".webp");
+    public static final String JPEG = "image/jpeg";
+    public static final String PNG = "image/png";
+    public static final String WEBP = "image/webp";
 
-    public record Upload(String key, String uploadUrl, String contentType, Instant expiraEm) {
-    }
+    /** Só imagem raster. SVG fica de fora de propósito (carrega script). */
+    private static final Map<String, String> EXTENSAO = Map.of(JPEG, ".jpg", PNG, ".png", WEBP, ".webp");
 
     private record UrlCache(String url, Instant renovarEm) {
     }
@@ -47,8 +48,6 @@ public class FotoStorage {
     @Inject
     @Named("fotosPresigner")
     S3Presigner presigner;
-    @ConfigProperty(name = "elife.web-url")
-    String webUrl;
 
     void aoSubir(@Observes StartupEvent ev) {
         if (!config.criarBucket()) return;
@@ -59,53 +58,69 @@ public class FotoStorage {
                 s3.createBucket(b -> b.bucket(config.bucket()));
                 log.info("[FOTOS] Bucket {} criado", config.bucket());
             }
-            s3.putBucketCors(b -> b.bucket(config.bucket()).corsConfiguration(c -> c.corsRules(CORSRule.builder()
-                    .allowedOrigins(webUrl).allowedMethods("PUT", "GET", "HEAD").allowedHeaders("*")
-                    .exposeHeaders("ETag").maxAgeSeconds(3000).build())));
         } catch (Exception e) {
             // Sem S3 local o resto do app funciona; só as fotos ficam indisponíveis.
             log.warn("[FOTOS] Não deu para preparar o bucket {}: {}", config.bucket(), e.getMessage());
         }
     }
 
-    /** URL de envio para uma chave nova dentro de {prefixo}. */
-    public Upload novoUpload(String prefixo, String contentType, long tamanhoBytes) {
-        String tipo = contentType == null ? "" : contentType.trim().toLowerCase();
-        if (!TIPOS.containsKey(tipo)) {
-            throw new RegraNegocioException("foto_tipo", "Use uma foto JPG, PNG ou WEBP.");
-        }
-        if (tamanhoBytes <= 0 || tamanhoBytes > config.tamanhoMaxBytes()) {
+    /** Confere e grava a imagem numa chave nova dentro de {prefixo}. Devolve a chave. */
+    public String guardar(String prefixo, byte[] imagem) {
+        int tamanho = imagem == null ? 0 : imagem.length;
+        if (tamanho == 0 || tamanho > config.tamanhoMaxBytes()) {
             throw new RegraNegocioException("foto_tamanho", "A foto precisa ter até " + config.tamanhoMaxBytes() / (1024 * 1024) + " MB.");
         }
-        String key = prefixo + UUID.randomUUID() + TIPOS.get(tipo);
-        Duration validade = Duration.ofMinutes(config.uploadMinutos());
-        String url = presigner.presignPutObject(PutObjectPresignRequest.builder()
-                .signatureDuration(validade)
-                .putObjectRequest(PutObjectRequest.builder().bucket(config.bucket()).key(key)
-                        .contentType(tipo).contentLength(tamanhoBytes).build())
-                .build()).url().toString();
-        log.debug("[FOTOS] Upload assinado key={}", key);
-        return new Upload(key, url, tipo, Instant.now().plus(validade));
+        String tipo = tipoReal(imagem);
+        if (tipo == null) {
+            throw new RegraNegocioException("foto_tipo", "Use uma foto JPG, PNG ou WEBP.");
+        }
+        String key = prefixo + UUID.randomUUID() + EXTENSAO.get(tipo);
+        try {
+            s3.putObject(b -> b.bucket(config.bucket()).key(key).contentType(tipo), RequestBody.fromBytes(imagem));
+        } catch (SdkException e) {
+            log.error("[FOTOS] Falha ao gravar no bucket {}: {} ({})", config.bucket(), motivo(e), e.getMessage());
+            throw new RegraNegocioException("fotos_indisponiveis",
+                    "O envio de fotos está fora do ar no momento. O resto do app funciona normalmente.");
+        }
+        return key;
     }
 
-    /** Confere que a chave é do dono esperado e que o arquivo chegou com tipo e tamanho válidos. */
-    public void validarEnviada(String key, String prefixoEsperado) {
-        if (key == null || !key.startsWith(prefixoEsperado) || key.contains("..")) {
-            throw new RegraNegocioException("foto_invalida", "Foto inválida para este cadastro.");
-        }
-        HeadObjectResponse h;
+    /** Null quando o bucket responde; senão, o que está errado (para o painel de administração). */
+    public String problema() {
         try {
-            h = s3.headObject(b -> b.bucket(config.bucket()).key(key));
-        } catch (NoSuchKeyException e) {
-            throw new RegraNegocioException("foto_nao_enviada", "A foto ainda não chegou. Tente enviar de novo.");
-        } catch (S3Exception e) {
-            if (e.statusCode() == 404) throw new RegraNegocioException("foto_nao_enviada", "A foto ainda não chegou. Tente enviar de novo.");
-            throw e;
+            s3.headBucket(b -> b.bucket(config.bucket()));
+            return null;
+        } catch (SdkException e) {
+            log.warn("[FOTOS] Bucket {} com problema: {} ({})", config.bucket(), motivo(e), e.getMessage());
+            return motivo(e);
         }
-        if (h.contentLength() > config.tamanhoMaxBytes() || !TIPOS.containsKey(String.valueOf(h.contentType()).toLowerCase())) {
-            apagar(key);
-            throw new RegraNegocioException("foto_invalida", "Arquivo de foto inválido.");
+    }
+
+    private String motivo(SdkException e) {
+        int status = e instanceof S3Exception s ? s.statusCode() : 0;
+        return switch (status) {
+            case 0 -> "O servidor não conseguiu falar com o S3.";
+            case 301, 400 -> "Região do bucket ou chave da AWS incorreta (AWS_REGION, AWS_ACCESS_KEY_ID).";
+            case 403 -> "Chave da AWS inválida ou sem permissão no bucket \"" + config.bucket() + "\".";
+            case 404 -> "O bucket \"" + config.bucket() + "\" não existe (ELIFE_FOTOS_BUCKET).";
+            default -> "O S3 respondeu com erro " + status + ".";
+        };
+    }
+
+    /** Tipo pelo conteúdo: o Content-Type vem do cliente e não prova nada. */
+    static String tipoReal(byte[] b) {
+        if (comecaCom(b, 0, 0xFF, 0xD8, 0xFF)) return JPEG;
+        if (comecaCom(b, 0, 0x89, 'P', 'N', 'G')) return PNG;
+        if (comecaCom(b, 0, 'R', 'I', 'F', 'F') && comecaCom(b, 8, 'W', 'E', 'B', 'P')) return WEBP;
+        return null;
+    }
+
+    private static boolean comecaCom(byte[] b, int de, int... esperado) {
+        if (b.length < de + esperado.length) return false;
+        for (int i = 0; i < esperado.length; i++) {
+            if ((b[de + i] & 0xFF) != esperado[i]) return false;
         }
+        return true;
     }
 
     /** URL de leitura; reaproveita a mesma URL por metade da validade para o navegador usar o cache. */
@@ -134,21 +149,28 @@ public class FotoStorage {
         }
     }
 
-    /** Apaga tudo sob um prefixo (ex.: reset do salão demo). */
+    /** Apaga tudo sob um prefixo (salão excluído, reset do demo). */
     public void apagarPrefixo(String prefixo) {
         try {
-            ListObjectsV2Response l = s3.listObjectsV2(b -> b.bucket(config.bucket()).prefix(prefixo));
-            for (S3Object o : l.contents()) apagar(o.key());
+            s3.listObjectsV2Paginator(b -> b.bucket(config.bucket()).prefix(prefixo)).contents().forEach(o -> apagar(o.key()));
         } catch (Exception e) {
             log.warn("[FOTOS] Não deu para limpar prefixo={}: {}", prefixo, e.getMessage());
         }
     }
 
+    public static String prefixoSalao(UUID salaoId) {
+        return "saloes/" + salaoId + "/";
+    }
+
+    public static String prefixoAparencia(UUID salaoId) {
+        return prefixoSalao(salaoId) + "aparencia/";
+    }
+
     public static String prefixoMembro(UUID salaoId, UUID membroId) {
-        return "saloes/" + salaoId + "/membros/" + membroId + "/";
+        return prefixoSalao(salaoId) + "membros/" + membroId + "/";
     }
 
     public static String prefixoCliente(UUID salaoId, UUID clienteId) {
-        return "saloes/" + salaoId + "/clientes/" + clienteId + "/";
+        return prefixoSalao(salaoId) + "clientes/" + clienteId + "/";
     }
 }

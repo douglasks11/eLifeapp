@@ -52,10 +52,10 @@ public class ClienteRepository implements ClienteRepositoryInterface {
     }
 
     @Override
-    public ClienteEntity buscarPorTelefone(UUID salaoId, String telefone) {
+    public List<ClienteEntity> listarPorTelefone(UUID salaoId, String telefone) {
         String digitos = telefone == null ? "" : telefone.replaceAll("\\D", "");
-        if (digitos.isEmpty()) return null;
-        return jdbc.queryOne(QUERY_CLIENTE_POR_TELEFONE, new Object[]{salaoId, digitos}, ClienteRepository::toEntity);
+        if (digitos.isEmpty()) return List.of();
+        return jdbc.queryList(QUERY_CLIENTE_POR_TELEFONE, new Object[]{salaoId, digitos}, ClienteRepository::toEntity);
     }
 
     @Override

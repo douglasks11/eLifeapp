@@ -19,6 +19,8 @@ const P: Record<string, string> = {
   seta: "M9 6l6 6-6 6",
   voltar: "M15 6l-6 6 6 6",
   filtro: "M4 5h16l-6 8v6l-4-2v-4z",
+  admin: "M4 20V10M10 20V4M16 20v-7M21 20H3",
+  whatsapp: "M4 20l1.3-4A8 8 0 1 1 8.2 19zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-2-2.2-1-1 .9a5 5 0 0 1-2.2-2.2l.9-1-1-2.2z",
   fechar: "M6 6l12 12M18 6L6 18",
 };
 

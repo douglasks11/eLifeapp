@@ -101,4 +101,23 @@ class FluxoPublicoTest {
         given().auth().oauth2(ana).get("/v1/meus-agendamentos").then().statusCode(200)
                 .body("servicoNome", hasItem("Manicure"));
     }
+
+    @Test
+    void contaNaoVeAgendamentoDeOutraPessoaComOMesmoTelefone() {
+        // Alguém logado usa um telefone que o salão ainda não conhece; depois o dono do número agenda sem login.
+        String outro = TokensCasdoor.acesso("u-outro", "Outro", "outro@exemplo.com");
+        String dele = given().auth().oauth2(outro).contentType(ContentType.JSON).body(pedido("09:00"))
+                .post(SLUG + "/agendamentos").then().statusCode(201).extract().path("token");
+        String doDono = given().contentType(ContentType.JSON).body(pedido("10:00"))
+                .post(SLUG + "/agendamentos").then().statusCode(201).extract().path("token");
+        given().auth().oauth2(outro).get("/v1/meus-agendamentos").then().statusCode(200)
+                .body("token", hasItem(dele)).body("token", not(hasItem(doDono)));
+        // As duas pessoas ficam em fichas separadas.
+        given().auth().oauth2(FluxoCatalogoJornadaTest.login("master")).get("/v1/salao/crm/clientes").then()
+                .body("findAll { it.nome == 'Paula Reis' }.size()", is(2));
+        // Sem login, de novo o mesmo telefone: reaproveita a ficha sem conta, não cria a terceira.
+        given().contentType(ContentType.JSON).body(pedido("11:00")).post(SLUG + "/agendamentos").then().statusCode(201);
+        given().auth().oauth2(FluxoCatalogoJornadaTest.login("master")).get("/v1/salao/crm/clientes").then()
+                .body("findAll { it.nome == 'Paula Reis' }.size()", is(2));
+    }
 }

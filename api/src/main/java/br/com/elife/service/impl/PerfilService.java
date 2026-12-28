@@ -1,8 +1,6 @@
 package br.com.elife.service.impl;
 
-import br.com.elife.dto.request.FotoUploadRequest;
 import br.com.elife.dto.response.FotoResponse;
-import br.com.elife.dto.response.FotoUploadResponse;
 import br.com.elife.dto.response.MembroResponse;
 import br.com.elife.entity.ClienteEntity;
 import br.com.elife.entity.MembroEntity;
@@ -40,18 +38,11 @@ public class PerfilService implements PerfilServiceInterface {
     }
 
     @Override
-    public FotoUploadResponse urlDeEnvio(String sub, FotoUploadRequest r) {
-        String prefixo = "MEMBRO".equals(r.alvo()) ? prefixoMembro(sub, r.id()) : prefixoCliente(sub, r.id());
-        FotoStorage.Upload u = fotos.novoUpload(prefixo, r.contentType(), r.tamanhoBytes());
-        return new FotoUploadResponse(u.key(), u.uploadUrl(), u.contentType(), u.expiraEm());
-    }
-
-    @Override
-    public FotoResponse definirFotoMembro(String sub, UUID membroId, String key) {
+    public FotoResponse definirFotoMembro(String sub, UUID membroId, byte[] imagem) {
         MembroEntity m = acesso.membroGerenciavel(sub, membroId);
-        fotos.validarEnviada(key, FotoStorage.prefixoMembro(m.getSalaoId(), m.getId()));
+        String key = fotos.guardar(FotoStorage.prefixoMembro(m.getSalaoId(), m.getId()), imagem);
         membros.atualizarFoto(m.getId(), key);
-        if (m.getFotoKey() != null && !m.getFotoKey().equals(key)) fotos.apagar(m.getFotoKey());
+        fotos.apagar(m.getFotoKey());
         log.info("[PERFIL_SVC] Foto do membro {} atualizada por {}", membroId, sub);
         return new FotoResponse(fotos.urlLeitura(key));
     }
@@ -73,11 +64,11 @@ public class PerfilService implements PerfilServiceInterface {
     }
 
     @Override
-    public FotoResponse definirFotoCliente(String sub, UUID clienteId, String key) {
+    public FotoResponse definirFotoCliente(String sub, UUID clienteId, byte[] imagem) {
         ClienteEntity c = clienteDoSalao(sub, clienteId);
-        fotos.validarEnviada(key, FotoStorage.prefixoCliente(c.getSalaoId(), c.getId()));
+        String key = fotos.guardar(FotoStorage.prefixoCliente(c.getSalaoId(), c.getId()), imagem);
         clientes.atualizarFoto(c.getId(), c.getSalaoId(), key);
-        if (c.getFotoKey() != null && !c.getFotoKey().equals(key)) fotos.apagar(c.getFotoKey());
+        fotos.apagar(c.getFotoKey());
         log.info("[PERFIL_SVC] Foto do cliente {} atualizada por {}", clienteId, sub);
         return new FotoResponse(fotos.urlLeitura(key));
     }
@@ -87,16 +78,6 @@ public class PerfilService implements PerfilServiceInterface {
         ClienteEntity c = clienteDoSalao(sub, clienteId);
         clientes.atualizarFoto(c.getId(), c.getSalaoId(), null);
         fotos.apagar(c.getFotoKey());
-    }
-
-    private String prefixoMembro(String sub, UUID membroId) {
-        MembroEntity m = acesso.membroGerenciavel(sub, membroId);
-        return FotoStorage.prefixoMembro(m.getSalaoId(), m.getId());
-    }
-
-    private String prefixoCliente(String sub, UUID clienteId) {
-        ClienteEntity c = clienteDoSalao(sub, clienteId);
-        return FotoStorage.prefixoCliente(c.getSalaoId(), c.getId());
     }
 
     private ClienteEntity clienteDoSalao(String sub, UUID clienteId) {

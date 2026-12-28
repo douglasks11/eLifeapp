@@ -58,6 +58,7 @@ export default function Layout() {
             <NavLink key={i.to} to={i.to} data-tour={i.tour}><Icone nome={i.icone} />{i.nome}</NavLink>
           ))}
           <button className="nav-guia" onClick={abrirGuia}><Icone nome="guia" />Guia rápido</button>
+          {me!.sistemaAdmin && <NavLink to="/admin"><Icone nome="admin" />Administração</NavLink>}
           {!modoDemo && <button className="nav-guia nav-sair" onClick={sair}><Icone nome="sair" />Sair</button>}
         </nav>
         <Link to="/equipe?perfil=eu" className="eu" title="Seu perfil">
@@ -101,6 +102,7 @@ export default function Layout() {
                 <NavLink key={i.to} to={i.to}><Icone nome={i.icone} tamanho={26} />{i.nome}</NavLink>
               ))}
               <button onClick={abrirGuia}><Icone nome="guia" tamanho={26} />Guia rápido</button>
+              {me!.sistemaAdmin && <Link to="/admin"><Icone nome="admin" tamanho={26} />Administração</Link>}
               {!modoDemo && <button onClick={sair}><Icone nome="sair" tamanho={26} />Sair</button>}
             </div>
           </div>

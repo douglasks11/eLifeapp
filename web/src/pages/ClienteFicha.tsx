@@ -90,7 +90,7 @@ export default function ClienteFicha() {
     <div className="pagina ficha">
       <Link to="/clientes" className="voltar">‹ Clientes</Link>
       <header className="ficha-topo">
-        <EnviarFoto alvo="CLIENTE" id={r.id} nome={r.nome} foto={r.fotoUrl} caminho={`/v1/salao/crm/clientes/${r.id}/foto`}
+        <EnviarFoto nome={r.nome} foto={r.fotoUrl} caminho={`/v1/salao/crm/clientes/${r.id}/foto`}
                     onMudou={(fotoUrl) => setFicha({ ...ficha, resumo: { ...r, fotoUrl } })} />
         <div>
           <h1>{r.nome}</h1>

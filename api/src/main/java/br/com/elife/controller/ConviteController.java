@@ -2,6 +2,7 @@ package br.com.elife.controller;
 
 import br.com.elife.auth.UsuarioAtual;
 import br.com.elife.dto.response.ConvitePublicoResponse;
+import br.com.elife.limite.Limite;
 import br.com.elife.service.EquipeServiceInterface;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
@@ -14,6 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 
 @Path("/v1/convites/{token}")
 @Produces(MediaType.APPLICATION_JSON)
+@Limite(max = 30, minutos = 1)
 public class ConviteController {
 
     @Inject

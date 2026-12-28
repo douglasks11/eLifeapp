@@ -122,8 +122,10 @@ export default function PaginaSalao() {
   const n = (k: number) => (umSo ? k - 1 : k);
 
   return (
-    <div className="publico">
-      <header className="pub-topo">
+    <div className="publico" data-fundo={salao.fundo}>
+      {salao.fundoUrl && <div className="pub-fundo" style={{ backgroundImage: `url("${salao.fundoUrl}")` }} aria-hidden="true" />}
+      <header className={`pub-topo${salao.capaUrl ? " com-capa" : ""}`}>
+        {salao.capaUrl && <img className="pub-capa" src={salao.capaUrl} alt="" onError={(e) => e.currentTarget.remove()} />}
         <div className="pub-in">
           <span className="avatar grande">{iniciais(salao.nome)}</span>
           <div>
@@ -151,7 +153,8 @@ export default function PaginaSalao() {
               Valor: {reais(feito.precoCentavos)}
               {feito.descontoCentavos > 0 && <> (cupom {feito.cupomCodigo}: você economizou {reais(feito.descontoCentavos)})</>}. Pagamento no salão.
             </p>
-            {feito.cartao && <CartaoFiel cartao={feito.cartao} />}
+            {feito.cartao ? <CartaoFiel cartao={feito.cartao} />
+              : salao.fidelidade && <p className="mut">Esta visita conta no {salao.fidelidade.nome}. Para saber quantas faltam ou usar um prêmio, fale com o salão.</p>}
             <div className="aviso">
               Guarde o link do seu agendamento para ver ou cancelar:
               <div className="link-convite"><Link to={`/a/${feito.token}`}>{location.origin}/a/{feito.token}</Link></div>

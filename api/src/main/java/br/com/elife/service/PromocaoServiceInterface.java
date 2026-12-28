@@ -31,7 +31,7 @@ public interface PromocaoServiceInterface {
     CupomAplicadoResponse validarNoPainel(String sub, ValidarCupomRequest r);
 
     /** Confere todas as regras e calcula o desconto. clienteId pode ser null (cliente novo). */
-    Aplicacao aplicar(SalaoEntity s, String codigo, ServicoEntity sv, LocalDateTime inicio, UUID clienteId);
+    Aplicacao aplicar(SalaoEntity s, String codigo, ServicoEntity sv, LocalDateTime inicio, UUID dono, java.util.Collection<UUID> fichas);
 
     FidelidadeResponse fidelidade(String sub);
 

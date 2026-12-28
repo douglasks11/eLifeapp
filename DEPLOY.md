@@ -125,6 +125,17 @@ Depois, no celular, em https://elifee.app:
 
 ## 7. Depois do primeiro deploy
 
+### Administração do sistema (SYSTEM_ADMIN)
+
+O painel https://elifee.app/admin mostra os números de todos os salões e permite renomear e excluir salões e excluir contas. Entre uma vez no site com a sua conta e depois, no servidor:
+
+```bash
+./deploy/admin.sh prod seu@email.com            # mostra a conta e pede confirmação
+./deploy/admin.sh prod seu@email.com --remover  # tira a permissão
+```
+
+A permissão fica presa à conta, não ao e-mail. Confira nome e data de criação antes de confirmar: o Casdoor ainda não verifica se o e-mail é mesmo da pessoa.
+
 ### Entrar com Google
 
 1. No Google Cloud, crie um OAuth client do tipo **Aplicativo da Web** com o URI de redirecionamento `https://login.doliveira.site/callback`. É o endereço do Casdoor, não o do elifee.
@@ -142,9 +153,11 @@ O botão do Google aparece na tela de login na hora, sem novo deploy. Publique t
 Sem isso, o app funciona, mas enviar foto falha.
 
 1. Crie um bucket **privado**, com o bloqueio de acesso público ligado. O nome precisa ser único na AWS inteira.
-2. CORS do bucket: `PUT`, `GET` e `HEAD`, origem `https://elifee.app`, todos os cabeçalhos.
-3. Crie um usuário IAM só com `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` e `s3:ListBucket` nesse bucket.
-4. Preencha `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `ELIFE_FOTOS_BUCKET` no `.env` e rode o passo 4 de novo.
+2. Crie um usuário IAM só com `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` e `s3:ListBucket` nesse bucket.
+3. Preencha `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `ELIFE_FOTOS_BUCKET` no `.env` e rode o passo 4 de novo.
+4. Confira em https://elifee.app/admin: se algo estiver errado (bucket, chave ou região), o aviso no topo diz o quê. O detalhe fica em `docker logs elifee-prod-api | grep FOTOS`.
+
+O bucket não precisa de CORS: a foto passa pela API.
 
 ### Backup diário
 
@@ -186,6 +199,7 @@ docker start elifee-prod-api
 | Entra e volta para a página inicial | A API recusou o token: `docker logs elifee-prod-api`. `CASDOOR_CLIENT_ID` tem de ser igual ao da application, e o servidor precisa alcançar login.doliveira.site |
 | "Não foi possível falar com a API" | `api.elifee.app` não está no túnel, ou `WEB_HOST` está errado (CORS) |
 | 404 em texto puro | O Traefik não achou a rota: confira o hostname no túnel e `docker ps` |
+| "O envio de fotos está fora do ar" | S3 sem bucket, chave ou região certos: veja o aviso em `/admin` e o item Fotos (S3) |
 | Erro 1033 ou 502 da Cloudflare | Túnel parado ou serviço diferente de `http://traefik:80` |
 | `password authentication failed` | O `POSTGRES_PASSWORD` mudou depois da primeira subida: volte o antigo |
 | Mudei domínio ou client id e nada mudou | Esses valores ficam gravados no site no build: rode o `deploy.sh` de novo |

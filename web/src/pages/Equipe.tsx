@@ -29,7 +29,7 @@ function EditarPerfil({ membro, onFechar, onMudou }: { membro: Membro; onFechar(
   return (
     <Modal titulo={membro.euMesmo ? "Seu perfil" : `Perfil de ${membro.nome}`} onFechar={onFechar}>
       <form className="perfil-form" onSubmit={salvar}>
-        <EnviarFoto alvo="MEMBRO" id={membro.id} nome={membro.nome} foto={foto} caminho={`/v1/salao/membros/${membro.id}/foto`}
+        <EnviarFoto nome={membro.nome} foto={foto} caminho={`/v1/salao/membros/${membro.id}/foto`}
                     onMudou={(url) => { setFoto(url); onMudou(); }} />
         <div>
           <label htmlFor="p-bio">Apresentação</label>

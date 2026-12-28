@@ -11,6 +11,7 @@ import br.com.elife.entity.SalaoEntity;
 import br.com.elife.exception.RegraNegocioException;
 import br.com.elife.repository.MembroRepositoryInterface;
 import br.com.elife.repository.SalaoRepositoryInterface;
+import br.com.elife.repository.UsuarioRepositoryInterface;
 import br.com.elife.repository.support.JdbcRunner;
 import br.com.elife.service.AcessoService;
 import br.com.elife.service.ContaServiceInterface;
@@ -31,30 +32,35 @@ public class ContaService implements ContaServiceInterface {
     private final SalaoRepositoryInterface saloes;
     private final MembroRepositoryInterface membros;
     private final AcessoService acesso;
+    private final UsuarioRepositoryInterface usuarios;
 
     @Inject
     public ContaService(JdbcRunner jdbc, SalaoRepositoryInterface saloes,
-                        MembroRepositoryInterface membros, AcessoService acesso) {
+                        MembroRepositoryInterface membros, AcessoService acesso,
+                        UsuarioRepositoryInterface usuarios) {
         this.jdbc = jdbc;
         this.saloes = saloes;
         this.membros = membros;
         this.acesso = acesso;
+        this.usuarios = usuarios;
     }
 
     @Override
     public MeResponse me(String sub, String nome, String email) {
         UsuarioResponse usuario = new UsuarioResponse(sub, nome, email);
+        boolean sistemaAdmin = usuarios.registrarAcesso(sub, nome, email).sistemaAdmin();
         MembroEntity m = membros.buscarPorSub(sub);
         if (m == null) {
-            return new MeResponse(usuario, null, null, null, null, null, null);
+            return new MeResponse(usuario, null, null, null, null, null, null, sistemaAdmin);
         }
         SalaoEntity s = saloes.buscarPorId(m.getSalaoId());
-        return new MeResponse(usuario, m.getPapel(), m.getId(), m.getAtende(), SalaoResponse.de(s),
-                fotos.urlLeitura(m.getFotoKey()), m.getBio());
+        return new MeResponse(usuario, m.getPapel(), m.getId(), m.getAtende(), SalaoResponse.de(s, fotos::urlLeitura),
+                fotos.urlLeitura(m.getFotoKey()), m.getBio(), sistemaAdmin);
     }
 
     @Override
     public MeResponse criarSalao(String sub, String nome, String email, CriarSalaoRequest r) {
+        usuarios.registrarAcesso(sub, nome, email); // conta excluída não cria salão
         String slug = slugDisponivel(r.nome());
         jdbc.inTransaction(c -> {
             if (membros.buscarPorSub(c, sub) != null) {
@@ -77,7 +83,7 @@ public class ContaService implements ContaServiceInterface {
     @Override
     public SalaoResponse salaoAtual(String sub) {
         MembroEntity m = acesso.membroObrigatorio(sub);
-        return SalaoResponse.de(saloes.buscarPorId(m.getSalaoId()));
+        return SalaoResponse.de(saloes.buscarPorId(m.getSalaoId()), fotos::urlLeitura);
     }
 
     @Override
@@ -86,13 +92,14 @@ public class ContaService implements ContaServiceInterface {
         SalaoEntity atualizado = saloes.atualizar(SalaoEntity.builder()
                 .id(master.getSalaoId()).nome(r.nome().trim()).publico(r.publico())
                 .telefone(r.telefone()).endereco(r.endereco()).cidade(r.cidade()).uf(r.uf()).build());
-        return SalaoResponse.de(atualizado);
+        return SalaoResponse.de(atualizado, fotos::urlLeitura);
     }
 
     @Override
     public SalaoResponse atualizarRegras(String sub, RegrasRequest r) {
         MembroEntity master = acesso.masterObrigatorio(sub);
-        return SalaoResponse.de(saloes.atualizarRegras(master.getSalaoId(), r.antecedenciaMinHoras(), r.antecedenciaMaxDias()));
+        return SalaoResponse.de(saloes.atualizarRegras(master.getSalaoId(), r.antecedenciaMinHoras(), r.antecedenciaMaxDias()),
+                fotos::urlLeitura);
     }
 
     /** "Studio Bela Vista!" -> "studio-bela-vista", com sufixo -2, -3... se já existir. */

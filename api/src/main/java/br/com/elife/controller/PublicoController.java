@@ -7,6 +7,7 @@ import br.com.elife.dto.response.AgendamentoPublicoResponse;
 import br.com.elife.dto.response.DiaDisponivelResponse;
 import br.com.elife.dto.response.DisponibilidadeResponse;
 import br.com.elife.dto.response.SalaoPublicoResponse;
+import br.com.elife.limite.Limite;
 import br.com.elife.exception.RegraNegocioException;
 import br.com.elife.service.PublicoServiceInterface;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -28,6 +29,7 @@ import java.util.UUID;
 @Path("/v1/publico")
 @Produces(MediaType.APPLICATION_JSON)
 @PermitAll
+@Limite(max = 180, minutos = 1)
 public class PublicoController {
 
     @Inject
@@ -66,6 +68,7 @@ public class PublicoController {
 
     @POST
     @Path("/saloes/{slug}/agendamentos")
+    @Limite(max = 10, minutos = 10)
     @Consumes(MediaType.APPLICATION_JSON)
     @RunOnVirtualThread
     @Operation(summary = "Cliente agenda pelo link (login opcional)")
@@ -77,6 +80,7 @@ public class PublicoController {
 
     @POST
     @Path("/saloes/{slug}/cupom")
+    @Limite(max = 60, minutos = 10)
     @Consumes(MediaType.APPLICATION_JSON)
     @RunOnVirtualThread
     @Operation(summary = "Confere um cupom e mostra o desconto antes de confirmar")
@@ -89,7 +93,7 @@ public class PublicoController {
     @RunOnVirtualThread
     @Operation(summary = "Cliente vê o próprio agendamento pelo link")
     public AgendamentoPublicoResponse ver(@PathParam("token") String token) {
-        return service.verPorToken(token);
+        return service.verPorToken(token, identidade.isAnonymous() ? null : jwt.getSubject());
     }
 
     @POST

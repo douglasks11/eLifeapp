@@ -126,7 +126,7 @@ footer{background:var(--wine);color:#f3cfd4;font-size:14px}
 
 <script>
 {
-const ATUALIZADO = "23/12/2026 (criar conta e login com Casdoor, nome elifee, Fases 0 a 4, landing, CRM, fotos, usabilidade, cupons e fidelidade)";
+const ATUALIZADO = "28/12/2026 (revisão de segurança, administração do sistema, capa e fundo, agenda aberta no WhatsApp, criar conta e login com Casdoor, nome elifee, Fases 0 a 4, landing, CRM, fotos, usabilidade, cupons e fidelidade)";
 // status: feito | andamento | a fazer | bloqueado     area: plano | infra | auth | api | web
 const FASES = [
  {n:"Planejamento", d:"Benchmark e escopo", t:[
@@ -185,7 +185,11 @@ const FASES = [
   ["Retorno por serviço","Cada serviço define em quantos dias o cliente costuma voltar","api","feito"],
   ["Segmentos prontos","Sumidos, retorno, aniversariantes, quem mais gasta e quem falta, com WhatsApp e mensagem pronta","web","feito"],
   ["Autorização para mensagens","Opção no link público e na ficha; quem não autorizou fica fora das campanhas","web","feito"],
-  ["Foto e apresentação do profissional","Foto e texto curto na página pública, na equipe e na agenda; upload direto ao S3 por URL pré-assinada","web","feito"],
+  ["Foto e apresentação do profissional","Foto e texto curto na página pública, na equipe e na agenda; a foto passa pela API e vai para o S3","web","feito"],
+  ["Capa e plano de fundo","Capa atrás do nome do salão e fundo da escolha de serviços: 7 cores ou foto própria","web","feito"],
+  ["Agenda aberta no WhatsApp","Botão no Início com mensagem e link prontos para o status","web","feito"],
+  ["Administração do sistema","Permissão SYSTEM_ADMIN: números, salões por região, clientes por salão, renomear e excluir salões, excluir contas","web","feito"],
+  ["Revisão de segurança","Prêmios e agendamentos só para a conta dona, limite de chamadas, CSP e Swagger desligado em produção","api","feito"],
   ["Foto do cliente","Na ficha, na lista e nos segmentos","web","feito"],
   ["Menu reorganizado","Grupos Dia a dia e Configurar, ícones, barra inferior no celular com + Agendar","web","feito"],
   ["Guia rápido e primeiros passos","Tour pelas telas (master e profissional) e lista do que falta configurar","web","feito"],
@@ -194,7 +198,7 @@ const FASES = [
   ["Cupons de desconto","Master cria e personaliza: % ou R$, cor, validade, limite de usos e por cliente, valor mínimo, dias da semana, tipo de serviço e só 1ª visita; pausar e divulgar com link","web","feito"],
   ["Cupom no agendamento","Campo no link público e no painel com prévia do desconto; link /s/salao?cupom=CODIGO já aplica; valor cobrado com desconto registrado","web","feito"],
   ["Cartão fidelidade configurável","A cada N visitas concluídas, prêmio automático em cupom pessoal de uso único; carimbos no link do cliente e na ficha; lista Quase lá com WhatsApp","web","feito"],
-  ["Bucket S3 de produção","Criar o bucket privado elife-fotos, CORS para o domínio e usuário IAM restrito","api","a fazer"],
+  ["Bucket S3 de produção","Criar o bucket privado e o usuário IAM restrito (não precisa mais de CORS); o painel /admin avisa se algo estiver errado","api","a fazer"],
   ["Comanda e caixa","Valor realmente pago por cliente, para o LTV real","api","a fazer"],
   ["WhatsApp API e automações","Lembrete na véspera, confirmação com 1 clique, pesquisa pós-atendimento e campanhas","api","bloqueado"],
   ["Importar clientes","Planilha ou agenda do celular","web","a fazer"],
@@ -212,8 +216,8 @@ const FASES = [
   ["Convite por e-mail de verdade","SMTP para enviar o link de aceite","api","a fazer"],
  ]},
  {n:"Fase 6: Entrega", d:"No ar", t:[
-  ["Registrar elifee.app","Comprado, na Cloudflare; falta apontar para o túnel no deploy","infra","feito"],
-  ["Deploy","Home lab com Docker, Traefik e túnel da Cloudflare; arquivos em deploy/ testados e guia em DEPLOY.md, falta executar no servidor","infra","andamento"],
+  ["Registrar elifee.app","Comprado, na Cloudflare e no ar","infra","feito"],
+  ["Deploy","elifee.app no ar pelo home lab; guia em DEPLOY.md","infra","feito"],
   ["Backup do Postgres","Rotina diária","infra","a fazer"],
   ["Piloto com 1 salão real","Coletar feedback antes da próxima fase","plano","a fazer"],
  ]},

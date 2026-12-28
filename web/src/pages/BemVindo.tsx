@@ -47,6 +47,8 @@ export default function BemVindo() {
       <h1>Olá, {me!.usuario.nome.split(" ")[0]}</h1>
       <p className="mut">{meus && meus.length > 0 ? "Seus horários marcados ficam aqui." : "Agende num salão ou cadastre o seu."}</p>
 
+      {me!.sistemaAdmin && <Link className="btn" to="/admin">Abrir a administração do sistema</Link>}
+
       <section className="cartao">
         <h2>Meus agendamentos</h2>
         {meus === null ? <p className="mut">Carregando…</p> : meus.length === 0 ? (

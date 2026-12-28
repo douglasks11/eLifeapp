@@ -1,6 +1,9 @@
 export type Papel = "MASTER" | "PROFISSIONAL";
 export type Publico = "FEMININO" | "MASCULINO" | "UNISSEX";
 
+/** Plano de fundo da página pública: uma cor pronta ou a foto do salão. */
+export type Fundo = "PADRAO" | "ROSE" | "AREIA" | "MENTA" | "CEU" | "LAVANDA" | "GRAFITE" | "FOTO";
+
 export interface Usuario { sub: string; nome: string; email: string }
 
 export interface Salao {
@@ -8,6 +11,7 @@ export interface Salao {
   telefone: string | null; endereco: string | null; cidade: string | null; uf: string | null;
   demo: boolean;
   fuso: string; antecedenciaMinHoras: number; antecedenciaMaxDias: number;
+  capaUrl: string | null; fundo: Fundo; fundoUrl: string | null;
 }
 
 export interface Me {
@@ -18,6 +22,8 @@ export interface Me {
   salao: Salao | null;
   fotoUrl: string | null;
   bio: string | null;
+  /** Permissão SYSTEM_ADMIN: vê e mantém o sistema inteiro. */
+  sistemaAdmin: boolean;
 }
 
 export interface Membro { id: string; nome: string; email: string | null; papel: Papel; atende: boolean; euMesmo: boolean; fotoUrl: string | null; bio: string | null }
@@ -56,6 +62,7 @@ export interface SalaoPublico {
   antecedenciaMinHoras: number; antecedenciaMaxDias: number;
   profissionais: { id: string; nome: string; fotoUrl: string | null; bio: string | null; servicos: { id: string; nome: string; categoria: Categoria; descricao: string | null; duracaoMin: number; precoCentavos: number }[] }[];
   fidelidade: { nome: string; visitas: number; tipo: TipoDesconto; valor: number } | null;
+  capaUrl: string | null; fundo: Fundo; fundoUrl: string | null;
 }
 export interface DiaDisponivel { data: string; livres: number }
 export interface AgendamentoPublico {
@@ -106,4 +113,29 @@ export interface Fidelidade extends FidelidadeDados {
 export interface CartaoFidelidade {
   ativo: boolean; nome: string; visitas: number; carimbos: number; tipo: TipoDesconto; valor: number;
   premios: { codigo: string; tipo: TipoDesconto; valor: number; validoAte: string | null; usado: boolean; vencido: boolean }[];
+}
+
+// ---------------------------------------------------------------- administração do sistema
+export interface Pagina<T> { itens: T[]; total: number }
+export interface AdminResumo {
+  numeros: {
+    saloes: number; saloes30d: number; saloesAtivos: number; clientes: number; cadastros: number; clientesMaisDeUmSalao: number;
+    contas: number; contas30d: number; profissionais: number; agendamentos: number; agendamentos30d: number; peloLink30d: number;
+    faltas30d: number; valorConcluido30dCentavos: number;
+  };
+  estados: { regiao: string; uf: string | null; saloes: number; clientes: number }[];
+  meses: { mes: string; agendamentos: number; saloes: number; contas: number }[];
+  problemaFotos: string | null;
+}
+export interface AdminSalao {
+  id: string; nome: string; slug: string; telefone: string | null; cidade: string | null; uf: string | null; criadoEm: string;
+  masterNome: string | null; masterEmail: string | null; profissionais: number; clientes: number; agendamentos30d: number; ultimoAgendamento: string | null;
+}
+export interface AdminCliente {
+  nome: string; telefone: string | null; temConta: boolean; visitas: number; ultimoAgendamento: string | null;
+  saloes: { id: string; nome: string; visitas: number }[];
+}
+export interface AdminConta {
+  id: string; nome: string | null; email: string | null; sistemaAdmin: boolean; papel: Papel | null; salaoId: string | null; salaoNome: string | null;
+  cadastrosDeCliente: number; criadoEm: string; ultimoAcesso: string | null; excluidoEm: string | null;
 }

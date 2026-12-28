@@ -4,6 +4,7 @@ import br.com.elife.entity.MembroEntity;
 import br.com.elife.exception.NaoEncontradoException;
 import br.com.elife.exception.ProibidoException;
 import br.com.elife.repository.MembroRepositoryInterface;
+import br.com.elife.repository.UsuarioRepositoryInterface;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -14,10 +15,19 @@ import java.util.UUID;
 public class AcessoService {
 
     private final MembroRepositoryInterface membros;
+    private final UsuarioRepositoryInterface usuarios;
 
     @Inject
-    public AcessoService(MembroRepositoryInterface membros) {
+    public AcessoService(MembroRepositoryInterface membros, UsuarioRepositoryInterface usuarios) {
         this.membros = membros;
+        this.usuarios = usuarios;
+    }
+
+    /** Permissão SYSTEM_ADMIN: vale para o sistema inteiro e não depende do papel no salão. */
+    public void sistemaAdminObrigatorio(String sub) {
+        if (!usuarios.sistemaAdmin(sub)) {
+            throw new ProibidoException("Só a administração do sistema pode fazer isso.");
+        }
     }
 
     public MembroEntity membroObrigatorio(String sub) {
