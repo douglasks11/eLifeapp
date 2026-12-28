@@ -23,6 +23,4 @@ public interface ClienteRepositoryInterface {
     ClienteEntity atualizarFicha(ClienteEntity cliente);
 
     void marcarAceitaMensagens(UUID id);
-
-    void atualizarFoto(UUID id, UUID salaoId, String fotoKey);
 }

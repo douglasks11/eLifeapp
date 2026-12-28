@@ -25,7 +25,7 @@ public class UsuarioRepository implements UsuarioRepositoryInterface {
     @Override
     public Acesso registrarAcesso(String sub, String nome, String email) {
         Acesso a = jdbc.queryOne(QUERY_USUARIO_REGISTRAR_ACESSO, new Object[]{sub, nome, email},
-                rs -> new Acesso(rs.getBoolean("sistema_admin")));
+                rs -> new Acesso(rs.getObject("id", UUID.class), rs.getBoolean("sistema_admin"), rs.getString("foto_key")));
         // O upsert não toca em conta excluída, então nada volta.
         if (a == null) throw new RegraNegocioException("conta_excluida", "Esta conta foi excluída do elifee.");
         return a;
@@ -37,10 +37,15 @@ public class UsuarioRepository implements UsuarioRepositoryInterface {
     }
 
     @Override
+    public boolean atualizarFoto(UUID id, String fotoKey) {
+        return jdbc.update(QUERY_USUARIO_UPDATE_FOTO, new Object[]{fotoKey, id}) > 0;
+    }
+
+    @Override
     public UsuarioEntity travarPorId(Connection c, UUID id) {
         return jdbc.queryOneOn(c, QUERY_USUARIO_POR_ID_LOCK, new Object[]{id}, rs -> new UsuarioEntity(
                 rs.getObject("id", UUID.class), rs.getString("usuario_sub"), rs.getString("nome"), rs.getString("email"),
-                rs.getBoolean("sistema_admin"), rs.getObject("excluido_em") != null));
+                rs.getBoolean("sistema_admin"), rs.getObject("excluido_em") != null, rs.getString("foto_key")));
     }
 
     @Override

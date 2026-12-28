@@ -17,4 +17,6 @@ public class ClienteResumoEntity {
     private LocalDateTime proximo;
     private int faltas;
     private String profissionalPreferido;
+    /** Foto da conta ligada à ficha (null = sem conta ou sem foto). */
+    private String fotoKey;
 }

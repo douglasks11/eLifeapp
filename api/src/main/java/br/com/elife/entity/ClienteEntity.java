@@ -22,6 +22,5 @@ public class ClienteEntity {
     private Boolean aceitaMensagens;
     private String cuidados;
     private OffsetDateTime cuidadosConsentidoEm;
-    private String fotoKey;
     private OffsetDateTime criadoEm;
 }

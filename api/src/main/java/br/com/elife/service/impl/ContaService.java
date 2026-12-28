@@ -48,14 +48,15 @@ public class ContaService implements ContaServiceInterface {
     @Override
     public MeResponse me(String sub, String nome, String email) {
         UsuarioResponse usuario = new UsuarioResponse(sub, nome, email);
-        boolean sistemaAdmin = usuarios.registrarAcesso(sub, nome, email).sistemaAdmin();
+        UsuarioRepositoryInterface.Acesso conta = usuarios.registrarAcesso(sub, nome, email);
+        String contaFoto = fotos.urlLeitura(conta.fotoKey());
         MembroEntity m = membros.buscarPorSub(sub);
         if (m == null) {
-            return new MeResponse(usuario, null, null, null, null, null, null, sistemaAdmin);
+            return new MeResponse(usuario, null, null, null, null, null, null, conta.sistemaAdmin(), contaFoto);
         }
         SalaoEntity s = saloes.buscarPorId(m.getSalaoId());
         return new MeResponse(usuario, m.getPapel(), m.getId(), m.getAtende(), SalaoResponse.de(s, fotos::urlLeitura),
-                fotos.urlLeitura(m.getFotoKey()), m.getBio(), sistemaAdmin);
+                fotos.urlLeitura(m.getFotoKey()), m.getBio(), conta.sistemaAdmin(), contaFoto);
     }
 
     @Override

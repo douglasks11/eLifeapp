@@ -241,7 +241,7 @@ public class CrmService implements CrmServiceInterface {
                 c.getDataNascimento(), r.getVisitas(), r.getGastoCentavos(),
                 r.getVisitas() == 0 ? 0 : r.getGastoCentavos() / r.getVisitas(),
                 r.getPrimeiraVisita(), r.getUltimaVisita(), r.getProximo(), r.getFaltas(), frequencia, semVir,
-                r.getProfissionalPreferido(), fotos.urlLeitura(c.getFotoKey()));
+                r.getProfissionalPreferido(), fotos.urlLeitura(r.getFotoKey()));
     }
 
     private static SegmentoResponse.Item item(ClienteResumoResponse c, String motivo, String servico) {

@@ -1,4 +1,4 @@
-import { EnviarFoto } from "../components/Foto";
+import { Avatar } from "../components/Foto";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
@@ -90,8 +90,7 @@ export default function ClienteFicha() {
     <div className="pagina ficha">
       <Link to="/clientes" className="voltar">‹ Clientes</Link>
       <header className="ficha-topo">
-        <EnviarFoto nome={r.nome} foto={r.fotoUrl} caminho={`/v1/salao/crm/clientes/${r.id}/foto`}
-                    onMudou={(fotoUrl) => setFicha({ ...ficha, resumo: { ...r, fotoUrl } })} />
+        <Avatar nome={r.nome} foto={r.fotoUrl} classe="grande" />
         <div>
           <h1>{r.nome}</h1>
           <p className="mut">

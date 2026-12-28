@@ -38,6 +38,7 @@ public class CrmRepository implements CrmRepositoryInterface {
                 .proximo(ldt(rs.getTimestamp("proximo")))
                 .faltas(rs.getInt("faltas"))
                 .profissionalPreferido(rs.getString("profissional_preferido"))
+                .fotoKey(rs.getString("foto_key"))
                 .build());
     }
 

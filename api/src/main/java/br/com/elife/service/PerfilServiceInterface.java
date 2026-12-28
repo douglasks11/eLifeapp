@@ -12,7 +12,8 @@ public interface PerfilServiceInterface {
 
     MembroResponse atualizarBio(String sub, UUID membroId, String bio);
 
-    FotoResponse definirFotoCliente(String sub, UUID clienteId, byte[] imagem);
+    /** Foto da pessoa como cliente, vista pelos salões onde ela agenda com a conta. */
+    FotoResponse definirFotoConta(String sub, String nome, String email, byte[] imagem);
 
-    void removerFotoCliente(String sub, UUID clienteId);
+    void removerFotoConta(String sub, String nome, String email);
 }

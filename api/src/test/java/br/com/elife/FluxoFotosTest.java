@@ -16,8 +16,7 @@ import java.util.Map;
 import static br.com.elife.FluxoCatalogoJornadaTest.login;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Fotos enviadas pela API para o S3 (LocalStack) e lidas por URL pré-assinada. */
 @QuarkusTest
@@ -51,6 +50,11 @@ class FluxoFotosTest {
         return r.body();
     }
 
+    static int status(String url) throws Exception {
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(url)).build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
     @Test
     void fotoDoProfissionalAparecePraEquipeEPraPaginaPublica() throws Exception {
         String rafael = idMembro(master, "Rafael Souza");
@@ -74,21 +78,62 @@ class FluxoFotosTest {
                 .body("membros.find { it.nome == 'Rafael Souza' }.fotoUrl", nullValue());
     }
 
-    @Test
-    void fotoDoClienteEValidacoes() {
-        List<Map<String, Object>> l = given().auth().oauth2(master).get("/v1/salao/crm/clientes").then().extract().path("");
-        String camila = (String) l.stream().filter(c -> "Camila Torres".equals(c.get("nome"))).findFirst().orElseThrow().get("id");
-        String foto = "/v1/salao/crm/clientes/" + camila + "/foto";
+    static String chave(String url) {
+        return URI.create(url).getPath();
+    }
 
-        enviar(master, foto, "image/svg+xml", "<svg/>".getBytes()).statusCode(415);
+    /** Foto que o salão vê na ficha desse cliente. */
+    static String fotoNaFicha(String token, String nome) {
+        List<Map<String, Object>> l = given().auth().oauth2(token).get("/v1/salao/crm/clientes").then().statusCode(200).extract().path("");
+        return (String) l.stream().filter(c -> nome.equals(c.get("nome"))).findFirst().orElseThrow().get("fotoUrl");
+    }
+
+    @Test
+    void fotoDaContaApareceNosSaloesDoCliente() throws Exception {
+        String foto = "/v1/me/foto";
+        String cliente = login("cliente");
+        assertNull(fotoNaFicha(master, "Ana Ribeiro"));
+
+        enviar(cliente, foto, "image/svg+xml", "<svg/>".getBytes()).statusCode(415);
         // Vale o conteúdo, não o tipo declarado.
-        enviar(master, foto, "image/png", "<svg/>".getBytes()).statusCode(422).body("erro", is("foto_tipo"));
-        enviar(master, foto, "image/png", new byte[6 * 1024 * 1024]).statusCode(422).body("erro", is("foto_tamanho"));
+        enviar(cliente, foto, "image/png", "<svg/>".getBytes()).statusCode(422).body("erro", is("foto_tipo"));
+        enviar(cliente, foto, "image/png", new byte[6 * 1024 * 1024]).statusCode(422).body("erro", is("foto_tamanho"));
         given().contentType("image/png").body(PNG).put(foto).then().statusCode(401);
 
-        enviar(master, foto, "image/png", PNG).statusCode(200).body("fotoUrl", startsWith("http"));
-        given().auth().oauth2(master).get("/v1/salao/crm/clientes/" + camila).then().statusCode(200)
-                .body("resumo.fotoUrl", startsWith("http"));
+        String url = enviar(cliente, foto, "image/png", PNG).statusCode(200).extract().path("fotoUrl");
+        assertArrayEquals(PNG, baixar(url));
+        assertTrue(chave(url).contains("/clientes/"), url);
+        assertFalse(chave(url).contains("saloes"), url);
+        given().auth().oauth2(cliente).get("/v1/me").then().body("contaFotoUrl", startsWith("http")).body("fotoUrl", nullValue());
+
+        // O salão vê, mas não troca; quem não tem conta fica sem foto.
+        assertEquals(chave(url), chave(fotoNaFicha(master, "Ana Ribeiro")));
+        assertNull(fotoNaFicha(master, "Camila Torres"));
+        List<Map<String, Object>> l = given().auth().oauth2(master).get("/v1/salao/crm/clientes").then().extract().path("");
+        enviar(master, "/v1/salao/crm/clientes/" + l.getFirst().get("id") + "/foto", "image/png", PNG).statusCode(404);
+
+        // Trocar apaga a anterior.
+        String nova = enviar(cliente, foto, "image/png", PNG).statusCode(200).extract().path("fotoUrl");
+        assertEquals(404, status(url));
+        given().auth().oauth2(cliente).delete(foto).then().statusCode(204);
+        assertEquals(404, status(nova));
+        assertNull(fotoNaFicha(master, "Ana Ribeiro"));
+    }
+
+    @Test
+    void fotoDaContaFicaSeOSalaoSaiESomeComAConta() throws Exception {
+        String cliente = login("cliente");
+        String admin = login("admin");
+        String url = enviar(cliente, "/v1/me/foto", "image/png", PNG).statusCode(200).extract().path("fotoUrl");
+
+        String salao = given().auth().oauth2(admin).queryParam("busca", "studio-demo").get("/v1/admin/saloes").then().extract().path("itens[0].id");
+        given().auth().oauth2(admin).queryParam("confirmacao", "Studio Demo elifee").delete("/v1/admin/saloes/" + salao).then().statusCode(204);
+        assertEquals(200, status(url));
+
+        String conta = given().auth().oauth2(admin).queryParam("busca", "ana@exemplo.com").get("/v1/admin/contas").then().extract().path("itens[0].id");
+        given().auth().oauth2(admin).delete("/v1/admin/contas/" + conta).then().statusCode(204);
+        assertEquals(404, status(url));
+        enviar(cliente, "/v1/me/foto", "image/png", PNG).statusCode(422).body("erro", is("conta_excluida"));
     }
 
     @Test

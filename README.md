@@ -105,7 +105,7 @@ Por trás, `POST /v1/demo/login` emite um JWT local (chaves em `api/src/main/res
 - **Fotos:** profissional (com apresentação curta, mostrada na página pública) e cliente.
   - O navegador recorta em quadrado, reduz para 512 px em JPEG (sem os metadados da câmera) e envia direto ao S3 por URL pré-assinada. A API só assina, confere o arquivo e guarda a chave.
   - Bucket privado `elife-fotos`; a leitura também é por URL assinada (2 h). Em dev e nos testes o bucket roda no LocalStack e é criado pela API ao subir.
-  - Quem pode: o master edita todos; o profissional, só o próprio perfil; a foto do cliente, qualquer membro do salão.
+  - Quem pode: o master edita todos; o profissional, só o próprio perfil; a foto do cliente é da conta (`clientes/{id da conta}/`, fora da pasta dos salões): só a própria pessoa envia, e os salões onde ela agenda com a conta veem.
 
 Horários são guardados no horário local do salão (`salao.fuso`, padrão `America/Sao_Paulo`).
 

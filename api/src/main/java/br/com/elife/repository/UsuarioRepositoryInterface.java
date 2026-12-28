@@ -7,13 +7,16 @@ import java.util.UUID;
 
 /** Contas que já entraram no app (o login em si é do Casdoor). */
 public interface UsuarioRepositoryInterface {
-    record Acesso(boolean sistemaAdmin) {
+    record Acesso(UUID id, boolean sistemaAdmin, String fotoKey) {
     }
 
     /** Cria ou atualiza a conta de quem está entrando. Conta excluída é recusada. */
     Acesso registrarAcesso(String sub, String nome, String email);
 
     boolean sistemaAdmin(String sub);
+
+    /** False se a conta foi excluída nesse meio-tempo. */
+    boolean atualizarFoto(UUID id, String fotoKey);
 
     UsuarioEntity travarPorId(Connection c, UUID id);
 

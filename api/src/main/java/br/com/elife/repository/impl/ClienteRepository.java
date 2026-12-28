@@ -74,11 +74,6 @@ public class ClienteRepository implements ClienteRepositoryInterface {
     }
 
     @Override
-    public void atualizarFoto(UUID id, UUID salaoId, String fotoKey) {
-        jdbc.update(QUERY_CLIENTE_UPDATE_FOTO, new Object[]{fotoKey, id, salaoId});
-    }
-
-    @Override
     public void marcarAceitaMensagens(UUID id) {
         jdbc.update(QUERY_CLIENTE_ACEITA_MENSAGENS, new Object[]{id});
     }
@@ -100,7 +95,6 @@ public class ClienteRepository implements ClienteRepositoryInterface {
                 .aceitaMensagens(rs.getBoolean("aceita_mensagens"))
                 .cuidados(rs.getString("cuidados"))
                 .cuidadosConsentidoEm(rs.getObject("cuidados_consentido_em", OffsetDateTime.class))
-                .fotoKey(rs.getString("foto_key"))
                 .build();
     }
 }

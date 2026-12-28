@@ -2,11 +2,10 @@ package br.com.elife.service.impl;
 
 import br.com.elife.dto.response.FotoResponse;
 import br.com.elife.dto.response.MembroResponse;
-import br.com.elife.entity.ClienteEntity;
 import br.com.elife.entity.MembroEntity;
-import br.com.elife.exception.NaoEncontradoException;
-import br.com.elife.repository.ClienteRepositoryInterface;
+import br.com.elife.exception.RegraNegocioException;
 import br.com.elife.repository.MembroRepositoryInterface;
+import br.com.elife.repository.UsuarioRepositoryInterface;
 import br.com.elife.service.AcessoService;
 import br.com.elife.service.PerfilServiceInterface;
 import br.com.elife.storage.FotoStorage;
@@ -17,8 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.UUID;
 
 /**
- * Foto e apresentação do profissional; foto do cliente.
- * Profissional: o master edita qualquer um, o profissional só a si mesmo. Cliente: qualquer membro do salão.
+ * Foto e apresentação do profissional; foto da conta do cliente.
+ * Profissional: o master edita qualquer um, o profissional só a si mesmo. Cliente: só a própria pessoa.
  */
 @ApplicationScoped
 @Slf4j
@@ -26,14 +25,14 @@ public class PerfilService implements PerfilServiceInterface {
 
     private final AcessoService acesso;
     private final MembroRepositoryInterface membros;
-    private final ClienteRepositoryInterface clientes;
+    private final UsuarioRepositoryInterface usuarios;
     private final FotoStorage fotos;
 
     @Inject
-    public PerfilService(AcessoService acesso, MembroRepositoryInterface membros, ClienteRepositoryInterface clientes, FotoStorage fotos) {
+    public PerfilService(AcessoService acesso, MembroRepositoryInterface membros, UsuarioRepositoryInterface usuarios, FotoStorage fotos) {
         this.acesso = acesso;
         this.membros = membros;
-        this.clientes = clientes;
+        this.usuarios = usuarios;
         this.fotos = fotos;
     }
 
@@ -64,26 +63,22 @@ public class PerfilService implements PerfilServiceInterface {
     }
 
     @Override
-    public FotoResponse definirFotoCliente(String sub, UUID clienteId, byte[] imagem) {
-        ClienteEntity c = clienteDoSalao(sub, clienteId);
-        String key = fotos.guardar(FotoStorage.prefixoCliente(c.getSalaoId(), c.getId()), imagem);
-        clientes.atualizarFoto(c.getId(), c.getSalaoId(), key);
-        fotos.apagar(c.getFotoKey());
-        log.info("[PERFIL_SVC] Foto do cliente {} atualizada por {}", clienteId, sub);
+    public FotoResponse definirFotoConta(String sub, String nome, String email, byte[] imagem) {
+        UsuarioRepositoryInterface.Acesso conta = usuarios.registrarAcesso(sub, nome, email); // conta excluída não envia
+        String key = fotos.guardar(FotoStorage.prefixoCliente(conta.id()), imagem);
+        if (!usuarios.atualizarFoto(conta.id(), key)) {
+            fotos.apagar(key);
+            throw new RegraNegocioException("conta_excluida", "Esta conta foi excluída do elifee.");
+        }
+        fotos.apagar(conta.fotoKey());
+        log.info("[PERFIL_SVC] Foto da conta {} atualizada", conta.id());
         return new FotoResponse(fotos.urlLeitura(key));
     }
 
     @Override
-    public void removerFotoCliente(String sub, UUID clienteId) {
-        ClienteEntity c = clienteDoSalao(sub, clienteId);
-        clientes.atualizarFoto(c.getId(), c.getSalaoId(), null);
-        fotos.apagar(c.getFotoKey());
-    }
-
-    private ClienteEntity clienteDoSalao(String sub, UUID clienteId) {
-        MembroEntity eu = acesso.membroObrigatorio(sub);
-        ClienteEntity c = clientes.buscar(clienteId, eu.getSalaoId());
-        if (c == null) throw new NaoEncontradoException("Cliente não encontrado.");
-        return c;
+    public void removerFotoConta(String sub, String nome, String email) {
+        UsuarioRepositoryInterface.Acesso conta = usuarios.registrarAcesso(sub, nome, email);
+        usuarios.atualizarFoto(conta.id(), null);
+        fotos.apagar(conta.fotoKey());
     }
 }

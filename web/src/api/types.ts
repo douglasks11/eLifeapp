@@ -20,7 +20,10 @@ export interface Me {
   membroId: string | null;
   atende: boolean | null;
   salao: Salao | null;
+  /** Foto do profissional na equipe. */
   fotoUrl: string | null;
+  /** Foto da pessoa como cliente, vista pelos salões onde agenda. */
+  contaFotoUrl: string | null;
   bio: string | null;
   /** Permissão SYSTEM_ADMIN: vê e mantém o sistema inteiro. */
   sistemaAdmin: boolean;

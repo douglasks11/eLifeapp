@@ -170,7 +170,8 @@ public class FotoStorage {
         return prefixoSalao(salaoId) + "membros/" + membroId + "/";
     }
 
-    public static String prefixoCliente(UUID salaoId, UUID clienteId) {
-        return prefixoSalao(salaoId) + "clientes/" + clienteId + "/";
+    /** Foto da pessoa como cliente: é da conta, então fica fora da pasta dos salões. */
+    public static String prefixoCliente(UUID usuarioId) {
+        return "clientes/" + usuarioId + "/";
     }
 }

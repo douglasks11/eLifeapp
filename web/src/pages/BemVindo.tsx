@@ -5,6 +5,7 @@ import type { AgendamentoPublico, Me, Publico } from "../api/types";
 import { diaPorExtenso, horaDe } from "../components/datas";
 import { useAuth } from "../auth/AuthProvider";
 import { nomeStatus } from "../components/DetalheAgendamento";
+import { EnviarFoto } from "../components/Foto";
 import { nomePublico } from "../components/ui";
 
 /** Usuário sem salão: cliente (área chega na Fase 4) ou dono criando o salão (onboarding). */
@@ -46,6 +47,12 @@ export default function BemVindo() {
       {!modoDemo && <button className="link sair-topo" onClick={sair}>Sair</button>}
       <h1>Olá, {me!.usuario.nome.split(" ")[0]}</h1>
       <p className="mut">{meus && meus.length > 0 ? "Seus horários marcados ficam aqui." : "Agende num salão ou cadastre o seu."}</p>
+
+      <section className="cartao">
+        <h2>Sua foto</h2>
+        <EnviarFoto nome={me!.usuario.nome} foto={me!.contaFotoUrl} caminho="/v1/me/foto" onMudou={() => { void recarregar(); }} />
+        <p className="mut pequeno">Opcional. Os salões onde você agenda com esta conta veem a sua foto.</p>
+      </section>
 
       {me!.sistemaAdmin && <Link className="btn" to="/admin">Abrir a administração do sistema</Link>}
 

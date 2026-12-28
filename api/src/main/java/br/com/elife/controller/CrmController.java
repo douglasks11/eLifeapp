@@ -92,25 +92,4 @@ public class CrmController {
         crm.apagarNota(usuario.sub(), id);
         return Response.noContent().build();
     }
-
-    @Inject
-    br.com.elife.service.PerfilServiceInterface perfil;
-
-    @PUT
-    @Path("/clientes/{id}/foto")
-    @Consumes({br.com.elife.storage.FotoStorage.JPEG, br.com.elife.storage.FotoStorage.PNG, br.com.elife.storage.FotoStorage.WEBP})
-    @RunOnVirtualThread
-    @Operation(summary = "Envia a foto do cliente")
-    public br.com.elife.dto.response.FotoResponse definirFoto(@PathParam("id") UUID id, byte[] imagem) {
-        return perfil.definirFotoCliente(usuario.sub(), id, imagem);
-    }
-
-    @DELETE
-    @Path("/clientes/{id}/foto")
-    @RunOnVirtualThread
-    @Operation(summary = "Remove a foto do cliente")
-    public Response removerFoto(@PathParam("id") UUID id) {
-        perfil.removerFotoCliente(usuario.sub(), id);
-        return Response.noContent().build();
-    }
 }

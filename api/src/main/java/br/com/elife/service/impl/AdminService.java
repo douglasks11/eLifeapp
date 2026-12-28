@@ -107,7 +107,7 @@ public class AdminService implements AdminServiceInterface {
     @Override
     public void excluirConta(String sub, UUID id) {
         acesso.sistemaAdminObrigatorio(sub);
-        String foto = jdbc.inTransaction(c -> {
+        java.util.List<String> apagar = jdbc.inTransaction(c -> {
             UsuarioEntity u = usuarios.travarPorId(c, id);
             if (u == null || u.excluido()) throw new NaoEncontradoException("Conta não encontrada.");
             if (u.sistemaAdmin()) {
@@ -116,9 +116,9 @@ public class AdminService implements AdminServiceInterface {
             MembroEntity m = membros.buscarPorSub(c, u.sub());
             if (m != null) sairDaEquipe(c, m);
             usuarios.excluir(c, u);
-            return m == null ? null : m.getFotoKey();
+            return java.util.Arrays.asList(u.fotoKey(), m == null ? null : m.getFotoKey());
         });
-        fotos.apagar(foto);
+        apagar.forEach(fotos::apagar);
         log.warn("[ADMIN_SVC] Conta {} excluída por {}", id, sub);
     }
 

@@ -111,7 +111,7 @@ public final class Querys {
     // =================================================================
     private static final String CLIENTE_COLS =
             "id, salao_id, nome, telefone, email, usuario_sub, observacoes, criado_em, " +
-            "data_nascimento, etiquetas, como_conheceu, aceita_mensagens, cuidados, cuidados_consentido_em, foto_key";
+            "data_nascimento, etiquetas, como_conheceu, aceita_mensagens, cuidados, cuidados_consentido_em";
 
     public static final String QUERY_CLIENTE_LISTA_SALAO =
             "SELECT " + CLIENTE_COLS + " FROM cliente WHERE salao_id = ? ORDER BY nome";
@@ -265,6 +265,7 @@ public final class Querys {
      */
     public static final String QUERY_CRM_RESUMOS =
             "SELECT c." + CLIENTE_COLS.replace(", ", ", c.") + ", " +
+            "  (SELECT u.foto_key FROM usuario u WHERE u.usuario_sub = c.usuario_sub AND u.excluido_em IS NULL) AS foto_key, " +
             "  COUNT(a.id) FILTER (WHERE a.status = 'CONCLUIDO') AS visitas, " +
             "  COALESCE(SUM(a.preco_centavos) FILTER (WHERE a.status = 'CONCLUIDO'), 0) AS gasto, " +
             "  MIN(a.inicio) FILTER (WHERE a.status = 'CONCLUIDO') AS primeira_visita, " +
@@ -315,7 +316,7 @@ public final class Querys {
 
     public static final String QUERY_MEMBRO_UPDATE_BIO = "UPDATE membro SET bio = ? WHERE id = ?";
 
-    public static final String QUERY_CLIENTE_UPDATE_FOTO = "UPDATE cliente SET foto_key = ? WHERE id = ? AND salao_id = ?";
+    public static final String QUERY_USUARIO_UPDATE_FOTO = "UPDATE usuario SET foto_key = ? WHERE id = ? AND excluido_em IS NULL";
 
 
     // =================================================================
@@ -396,16 +397,16 @@ public final class Querys {
     public static final String QUERY_USUARIO_REGISTRAR_ACESSO =
             "INSERT INTO usuario (usuario_sub, nome, email, ultimo_acesso) VALUES (?, ?, ?, NOW()) " +
             "ON CONFLICT (usuario_sub) DO UPDATE SET nome = EXCLUDED.nome, email = EXCLUDED.email, ultimo_acesso = NOW() " +
-            "WHERE usuario.excluido_em IS NULL RETURNING sistema_admin";
+            "WHERE usuario.excluido_em IS NULL RETURNING id, sistema_admin, foto_key";
 
     public static final String QUERY_USUARIO_SISTEMA_ADMIN =
             "SELECT 1 FROM usuario WHERE usuario_sub = ? AND sistema_admin AND excluido_em IS NULL";
 
     public static final String QUERY_USUARIO_POR_ID_LOCK =
-            "SELECT id, usuario_sub, nome, email, sistema_admin, excluido_em FROM usuario WHERE id = ? FOR UPDATE";
+            "SELECT id, usuario_sub, nome, email, sistema_admin, excluido_em, foto_key FROM usuario WHERE id = ? FOR UPDATE";
 
     public static final String QUERY_USUARIO_EXCLUIR =
-            "UPDATE usuario SET nome = NULL, email = NULL, sistema_admin = FALSE, excluido_em = NOW() WHERE id = ?";
+            "UPDATE usuario SET nome = NULL, email = NULL, foto_key = NULL, sistema_admin = FALSE, excluido_em = NOW() WHERE id = ?";
 
     public static final String QUERY_USUARIO_LIBERAR =
             "DELETE FROM usuario WHERE id = ? AND excluido_em IS NOT NULL";
