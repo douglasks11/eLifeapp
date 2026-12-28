@@ -76,7 +76,7 @@ public class FotoStorage {
         }
         String key = prefixo + UUID.randomUUID() + EXTENSAO.get(tipo);
         try {
-            s3.putObject(b -> b.bucket(config.bucket()).key(key).contentType(tipo), RequestBody.fromBytes(imagem));
+            s3.putObject(b -> b.bucket(config.bucket()).key(noBucket(key)).contentType(tipo), RequestBody.fromBytes(imagem));
         } catch (SdkException e) {
             log.error("[FOTOS] Falha ao gravar no bucket {}: {} ({})", config.bucket(), motivo(e), e.getMessage());
             throw new RegraNegocioException("fotos_indisponiveis",
@@ -132,7 +132,7 @@ public class FotoStorage {
         Duration validade = Duration.ofMinutes(config.leituraMinutos());
         String url = presigner.presignGetObject(GetObjectPresignRequest.builder()
                 .signatureDuration(validade)
-                .getObjectRequest(GetObjectRequest.builder().bucket(config.bucket()).key(key).build())
+                .getObjectRequest(GetObjectRequest.builder().bucket(config.bucket()).key(noBucket(key)).build())
                 .build()).url().toString();
         cacheLeitura.put(key, new UrlCache(url, agora.plus(validade.dividedBy(2))));
         return url;
@@ -143,7 +143,7 @@ public class FotoStorage {
         if (key == null || key.isBlank()) return;
         cacheLeitura.remove(key);
         try {
-            s3.deleteObject(b -> b.bucket(config.bucket()).key(key));
+            s3.deleteObject(b -> b.bucket(config.bucket()).key(noBucket(key)));
         } catch (Exception e) {
             log.warn("[FOTOS] Não deu para apagar key={}: {}", key, e.getMessage());
         }
@@ -152,10 +152,17 @@ public class FotoStorage {
     /** Apaga tudo sob um prefixo (salão excluído, reset do demo). */
     public void apagarPrefixo(String prefixo) {
         try {
-            s3.listObjectsV2Paginator(b -> b.bucket(config.bucket()).prefix(prefixo)).contents().forEach(o -> apagar(o.key()));
+            s3.listObjectsV2Paginator(b -> b.bucket(config.bucket()).prefix(noBucket(prefixo))).contents()
+                    .forEach(o -> apagar(o.key().substring(noBucket("").length())));
         } catch (Exception e) {
             log.warn("[FOTOS] Não deu para limpar prefixo={}: {}", prefixo, e.getMessage());
         }
+    }
+
+    /** Chave completa no S3. O banco guarda a chave sem a pasta, então mudar de bucket não mexe nos registros. */
+    private String noBucket(String key) {
+        String pasta = config.pasta().map(p -> p.strip().replaceAll("^/+|/+$", "")).orElse("");
+        return pasta.isEmpty() ? key : pasta + "/" + key;
     }
 
     public static String prefixoSalao(UUID salaoId) {

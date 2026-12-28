@@ -84,6 +84,8 @@ elife:
   fotos:
     # Bucket privado: o envio passa pela API e a leitura é por URL pré-assinada.
     bucket: ${ELIFE_FOTOS_BUCKET:elife-fotos}
+    # Pasta dentro do bucket, para dividir com outro sistema. Vazio = raiz.
+    pasta: ${ELIFE_FOTOS_PASTA:}
     # Endpoint que o NAVEGADOR enxerga para as URLs pré-assinadas. Vazio = o mesmo do back (ou AWS).
     presign-endpoint: ${AWS_S3_PRESIGN_ENDPOINT:}
     leitura-minutos: 120
@@ -142,4 +144,5 @@ elife:
     demo:
       enabled: true
     fotos:
+      pasta: pasta-teste
       criar-bucket: true

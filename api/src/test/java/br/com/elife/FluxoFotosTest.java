@@ -102,7 +102,7 @@ class FluxoFotosTest {
 
         String url = enviar(cliente, foto, "image/png", PNG).statusCode(200).extract().path("fotoUrl");
         assertArrayEquals(PNG, baixar(url));
-        assertTrue(chave(url).contains("/clientes/"), url);
+        assertTrue(chave(url).contains("/pasta-teste/clientes/"), url);
         assertFalse(chave(url).contains("saloes"), url);
         given().auth().oauth2(cliente).get("/v1/me").then().body("contaFotoUrl", startsWith("http")).body("fotoUrl", nullValue());
 
@@ -126,9 +126,13 @@ class FluxoFotosTest {
         String admin = login("admin");
         String url = enviar(cliente, "/v1/me/foto", "image/png", PNG).statusCode(200).extract().path("fotoUrl");
 
+        String capa = enviar(master, "/v1/salao/aparencia/capa", "image/png", PNG).statusCode(200).extract().path("capaUrl");
+        assertEquals(200, status(capa));
+        assertTrue(chave(capa).contains("/pasta-teste/saloes/"), capa);
         String salao = given().auth().oauth2(admin).queryParam("busca", "studio-demo").get("/v1/admin/saloes").then().extract().path("itens[0].id");
         given().auth().oauth2(admin).queryParam("confirmacao", "Studio Demo elifee").delete("/v1/admin/saloes/" + salao).then().statusCode(204);
         assertEquals(200, status(url));
+        assertEquals(404, status(capa));
 
         String conta = given().auth().oauth2(admin).queryParam("busca", "ana@exemplo.com").get("/v1/admin/contas").then().extract().path("itens[0].id");
         given().auth().oauth2(admin).delete("/v1/admin/contas/" + conta).then().statusCode(204);

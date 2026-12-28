@@ -159,6 +159,8 @@ Sem isso, o app funciona, mas enviar foto falha.
 
 O bucket não precisa de CORS: a foto passa pela API.
 
+Para dividir um bucket que já existe, defina também `ELIFE_FOTOS_PASTA` (ex.: `elifee`): tudo fica dentro dessa pasta. Ela não pode estar liberada para leitura pública na política do bucket. O banco guarda o caminho sem a pasta, então dá para mudar de bucket depois só copiando os arquivos.
+
 ### Backup diário
 
 O `deploy.sh` faz um backup antes de cada atualização, em `/opt/stacks/elifee-prod/backups`. Para o diário, com 14 dias guardados, adicione no `crontab -e`:

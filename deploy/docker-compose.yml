@@ -48,6 +48,7 @@ services:
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-sem-chave}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-sem-chave}
       ELIFE_FOTOS_BUCKET: ${ELIFE_FOTOS_BUCKET:-elife-fotos}
+      ELIFE_FOTOS_PASTA: ${ELIFE_FOTOS_PASTA:-}
     networks: [internal, traefik]
     labels:
       - "traefik.enable=true"

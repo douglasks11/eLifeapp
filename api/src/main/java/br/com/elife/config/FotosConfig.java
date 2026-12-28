@@ -9,6 +9,9 @@ import java.util.Optional;
 public interface FotosConfig {
     String bucket();
 
+    /** Pasta do elifee dentro do bucket, quando ele é dividido com outro sistema. Vazio = raiz do bucket. */
+    Optional<String> pasta();
+
     /** Endpoint que o navegador alcança para as URLs pré-assinadas. Vazio = o mesmo que o back usa (ou AWS). */
     @WithName("presign-endpoint")
     Optional<String> presignEndpoint();

@@ -116,7 +116,7 @@ O bucket de produção é criado fora do app (`elife.fotos.criar-bucket` fica `f
 1. Bucket privado `elife-fotos` (bloqueio de acesso público ligado).
 2. Usuário IAM só com `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`, `s3:ListBucket` nesse bucket.
 
-Variáveis da API: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ELIFE_FOTOS_BUCKET` e, se o endpoint for outro (MinIO, R2), `QUARKUS_S3_ENDPOINT_OVERRIDE` e `AWS_S3_PRESIGN_ENDPOINT`.
+Variáveis da API: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ELIFE_FOTOS_BUCKET`, `ELIFE_FOTOS_PASTA` (se o bucket for dividido com outro sistema) e, se o endpoint for outro (MinIO, R2), `QUARKUS_S3_ENDPOINT_OVERRIDE` e `AWS_S3_PRESIGN_ENDPOINT`.
 
 ## Segurança
 
